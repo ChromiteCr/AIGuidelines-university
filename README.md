@@ -1,6 +1,6 @@
 # University AI Guidelines — 52-School College Fair Source Set
 
-![version](https://img.shields.io/badge/version-A5b-blue)
+![version](https://img.shields.io/badge/version-B1-blue)
 ![last commit](https://img.shields.io/github/last-commit/ChromiteCr/AIGuidelines-university)
 ![commit activity](https://img.shields.io/github/commit-activity/m/ChromiteCr/AIGuidelines-university)
 ![stars](https://img.shields.io/github/stars/ChromiteCr/AIGuidelines-university)
@@ -16,8 +16,8 @@
 > 证据都能回溯到原文的那一句，并经机器精确比对核验。
 >
 > 需要留意的只有**时效**：30 所大学的校内政策采集于 **2026 年 8 月 21–29 日**，申请环节资料
-> 采集于 9 月 24–26 日，补充的 22 所大学采集于 9 月 26 日。此后各校若修订政策，本
-> 仓库不会自动跟进。本项目会定期复核更新——**发现某条已经过期或与官网有出入，欢迎提
+> 采集于 9 月 24–26 日，补充的 22 所大学采集于 9 月 26 日。自 B1 起，后台每周检查已登记
+> 的官方来源，公开结论经复核后才更新。**发现某条已经过期或与官网有出入，欢迎提
 > Pull Request**，附上官方链接与访问日期即可（见 [CONTRIBUTING.md](CONTRIBUTING.md)）。
 > 正式采用前仍请回官网核实当前版本并自行存档。
 >
@@ -29,7 +29,8 @@
 > `expansion/` and `admissions/` is verbatim from an institution's or platform's own published page,
 > with its source URL, issuing unit, and access date recorded. What it is not is live: the campus
 > policies of the 30 were collected 21–29 August 2026, the admissions material 24–26 September, and
-> the 22 added universities 26 September; later revisions are not tracked. Corrections are welcome — open a Pull Request with the official
+> the 22 added universities 26 September. Since B1, registered sources are checked weekly;
+> findings are updated only after review. Corrections are welcome — open a Pull Request with the official
 > link and access date. Copyright in the quoted text remains with the respective universities and is
 > **not** covered by this repository's MIT license. Independently compiled; not affiliated with,
 > sponsored by, or endorsed by any institution named here.
@@ -226,7 +227,7 @@ python3 tools/build_data.py data/extraction.json && python3 tools/build_atlas.py
 
 | 部分 | 内容 | 许可 |
 |------|------|------|
-| 代码 | `tools/*.py`、`atlas/atlas.template.html` | MIT（见 [LICENSE](LICENSE)） |
+| 代码 | `tools/*.py`、`monitor/*.py`、`atlas/atlas.template.html` | MIT（见 [LICENSE](LICENSE)） |
 | 数据集与编码体系 | `data/policies.json`、`tools/codebook.py` 的 12 项条款划分、取值集合、强度分级与各校判定 | CC BY 4.0 |
 | 大学官方文本引文 | `univ/*.md`、`univ/full/*.md`，以及 `expansion/`、`admissions/` 中的英文引文 | **版权归各原发布者所有**，本项目无权授予（见 [univ/COPYRIGHT.md](univ/COPYRIGHT.md)） |
 | 申请环节与补充学校的分析 | `admissions/`、`expansion/` 中的中文分析、证据状态与索引 | CC BY 4.0（同数据集） |
@@ -361,9 +362,20 @@ AI 专项表述；它不表示该校没有规定，更不表示允许。英国 4
 渲染时只做三处调整，文件本身不改：指向未发布的本地快照与检索记录（`sources/`、`research/`）
 的链接只保留文字；只指向这两处的条目不显示；检索记录一节默认折叠。
 
-## 站点发布 / GitHub Pages
+## B1 持续追踪 / Weekly observations
 
-站点是零依赖的静态文件，不需要构建流水线或服务器。
+`monitor/sources.py` 从原 30 校官方来源字段（有完整稿时优先采用）、补充 22 校和申请索引
+生成追踪清单。52 校的校内、申请及 Common App、UC、UCAS 共用来源按 URL 去重，保留各自的适用范围。
+这不是全网检索，也不表示所有来源始终可以读取。首次成功检查只建立基线，之后的正文差异需人工复核。
+**无法访问、网页改版、证据补全都不等同于政策修订。** 观测日期也不是生效日期。
+
+采集器和公开网页分开部署。服务器私有保存每次观测、原件和可比正文，可按观测编号调取早期规则及前后差异。
+公开研究仅引用经核对的必要片段并注明出处，不公开整个档案。见 [采集、查询与运维](monitor/README.md)。
+
+## 站点发布 / Caddy 与 GitHub Pages
+
+`docs/` 是独立静态站，不依赖采集服务。服务器通过 Caddy 提供同一套 HTML 和自定义 404 路由；
+DNS 切换独立于部署。GitHub Pages 保留为回退，提交不会自动更新服务器。
 
 - **发布源**：`main` 分支的 `/docs` 目录（GitHub Pages 原生支持的三个位置之一）
 - **产物**：`docs/` 下的所有页面都是生成物，**不要手改**
@@ -410,7 +422,7 @@ python3 tools/serve.py                              # 本地预览 http://localh
 0 问题）。404 路由也认页面名：`/atlas`、`/admissions`、`/guidelines`、`/versions` 会跳到对应页面。
 
 **版本与进展页**（`/versions.html`）由 `tools/build_versions.py` 直接读取下方「版本记录」表生成：按研究
-阶段（A1–A5）分组列出每次更新的日期、类型与内容，并给出当前的研究规模。它同时检查版本号格式、
+阶段（A 基线、B 持续追踪）分组列出每次更新的日期、类型与内容，并给出当前的研究规模。它同时检查版本号格式、
 日期由新到旧排列，以及标题下的 version 徽章与表中最新一行一致——三者任一不符即中止构建。
 
 `serve.py` 按 GitHub Pages 的方式提供 `docs/`：路径**区分大小写**（macOS 磁盘默认不区分，
@@ -421,6 +433,7 @@ python3 tools/serve.py                              # 本地预览 http://localh
 
 | 版本 | 日期 | 变更内容 | 类型 |
 |------|------|----------|------|
+| B1 | 2026-12-17 | 官方来源持续追踪：每周检查 52 校校内与申请资料及共同平台，私有保存原始快照、正文版本与检查记录。变化须经复核，不自动改写 A5b 的研究结论。 | milestone |
 | A5b | 2026-09-27 | 补充 22 所的条款编码：从 31–52 官方页面的保存副本中逐字选取相关段落，整理为 `univ/31-…52-*.md`，按原有的抽取规则与 12 项条款逐校编码并逐格审计（修正 36 处）；图谱扩为 52 × 12 = 624 格、388 条引文逐字核验，一致度与未提及统计按 52 所重算；单校页面统一为条款、申请环节与原文三部分；主页、图谱不再区分未编码学校；学生规范的数字仍按原 30 所核对，并在附录注明图谱已扩至 52 所；新增 `data/extraction.json` 保存 52 所的抽取与审计记录；图谱与数据的采集时间改为日期区间 | feat |
 | A5a1 | 2026-09-26 | 改正规范 §6.2 对申请审查的表述：原文称申请人「通常不会获得陈述机会」，与 Common App 的申诉条款不符；改为申请审查由申请平台和招生院校各自规定、不适用 §5 的程序，部分平台设有书面告知和陈述机制（如 Common App 在书面通知后 10 个工作日内接受陈述），但不等于每所大学都提供同样的复核；该期限改由构建与 `admissions/00-Application-Platforms.md` 中的原文核对（规范断言 94 处） | fix |
 | A5 | 2026-09-26 | College Fair 扩充至 52 所：依据 College Fair 的学校名单新增 22 所（含美国文理学院，以及英国、加拿大、新加坡、日本和中国香港的大学），`expansion/` 收入其校内 AI 规范原文摘录与索引，`admissions/` 扩至 52 校并新增 UCAS 共同来源（保留 Brown、Columbia 的补充检索）；22 所各有单校页面（校内规范摘录与申请环节，注明未编码）；主页学校索引与图谱表格 52 所合列，未编码的 22 所不计入统计；申请汇总页改为 52 所并新增 UCAS 一节；站点标题改为「52 所大学 AI 使用政策比较研究」；新增「版本与进展」页面；404 路由扩至 384 种写法；规范 §6.2 的校数改由构建核对 | milestone |

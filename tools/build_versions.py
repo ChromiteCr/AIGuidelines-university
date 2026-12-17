@@ -48,7 +48,7 @@ def title(text):
 
 
 def stage_of(v):
-    return int(re.match(r"A(\d+)", v).group(1))
+    return re.match(r"[AB]\d+", v)[0]
 
 
 def main():
@@ -59,12 +59,12 @@ def main():
     stages = {}
     for r in rows:
         stages.setdefault(stage_of(r["v"]), []).append(r)
-    for n, rs in stages.items():
-        heads = [r for r in rs if r["v"] == f"A{n}"]
+    for stage, rs in stages.items():
+        heads = [r for r in rs if r["v"] == stage]
         if not heads or heads[0]["type"] != "milestone":
-            raise SystemExit(f"阶段 A{n} 缺少类型为 milestone 的 A{n} 一行")
+            raise SystemExit(f"阶段 {stage} 缺少类型为 milestone 的 {stage} 一行")
     current = rows[0]
-    order = sorted(stages)                       # oldest first, for the stage strip
+    order = sorted(stages, key=lambda stage: (stage[0], int(stage[1:])))
 
     # ---- the research as it stands ------------------------------------------------
     d = load_data()[0]
@@ -81,30 +81,30 @@ def main():
 
     # ---- stages, oldest first ------------------------------------------------------
     cards = []
-    for n in order:
-        rs = stages[n]
-        head = next(r for r in rs if r["v"] == f"A{n}")
+    for stage in order:
+        rs = stages[stage]
+        head = next(r for r in rs if r["v"] == stage)
         dates = sorted(r["date"] for r in rs)
         when = dates[0] if dates[0] == dates[-1] else f"{dates[0]} – {dates[-1]}"
-        now = " now" if n == stage_of(current["v"]) else ""
+        now = " now" if stage == stage_of(current["v"]) else ""
         cards.append(
-            f'<li class="stage{now}"><a href="#A{n}">'
-            f'<span class="code">A{n}</span><span class="when">{E(when)}</span>'
+            f'<li class="stage{now}"><a href="#{stage}">'
+            f'<span class="code">{stage}</span><span class="when">{E(when)}</span>'
             f'<span class="title">{inline(title(head["text"]))}</span>'
             f'<span class="count">{bi(f"{len(rs)} 个版本", f"{len(rs)} version" + ("s" if len(rs) > 1 else ""))}</span>'
             f'</a></li>')
 
     # ---- the log, newest stage first -----------------------------------------------
     blocks = []
-    for n in reversed(order):
-        rs = stages[n]
-        head = next(r for r in rs if r["v"] == f"A{n}")
+    for stage in reversed(order):
+        rs = stages[stage]
+        head = next(r for r in rs if r["v"] == stage)
         entries = "".join(
             f'<li class="entry"><span class="v">{E(r["v"])}</span><span class="d">{E(r["date"])}</span>'
             f'<span class="t" data-k="{E(r["type"])}">{bi(*TYPES[r["type"]])}</span>'
             f'<p>{inline(r["text"])}</p></li>'
             for r in rs)
-        blocks.append(f'<div class="phase" id="A{n}"><h3 class="phase-h"><b>A{n}</b>'
+        blocks.append(f'<div class="phase" id="{stage}"><h3 class="phase-h"><b>{stage}</b>'
                       f'<span>{inline(title(head["text"]))}</span><i>{E(head["date"])}</i></h3>'
                       f'<ol class="log">{entries}</ol></div>')
 
@@ -120,7 +120,7 @@ def main():
     page = (join_cjk(tpl)
             .replace("__CANONICAL__", canonical)
             .replace("__CURRENT_DATE__", E(current["date"]))
-            .replace("__CURRENT_STAGE__", f"A{stage_of(current['v'])}")
+            .replace("__CURRENT_STAGE__", stage_of(current["v"]))
             .replace("__CURRENT__", E(current["v"]))
             .replace("__NSTAGES__", str(len(order)))
             .replace("__NVERSIONS__", str(len(rows)))

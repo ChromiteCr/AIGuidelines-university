@@ -1,0 +1,5 @@
+beautifulsoup4==4.15.0
+protego==0.7.0
+pypdf==7.3.1
+soupsieve==4.1.4
+typing-extensions==4.16.0

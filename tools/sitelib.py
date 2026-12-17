@@ -192,7 +192,7 @@ def publish(src_html, dst, checks, label=""):
 # versions page and the home page both read it from there, so it is written
 # once; the checks below make a stale badge or a mis-ordered row a build error.
 README = ROOT / "README.md"
-_VERSION = re.compile(r"^A\d+(?:[a-z]\d*)?$")
+_VERSION = re.compile(r"^[AB]\d+(?:[a-z]\d*)?$")
 _BADGE = re.compile(r"img\.shields\.io/badge/version-([A-Za-z0-9]+)-")
 
 

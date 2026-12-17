@@ -1,0 +1,22 @@
+[Unit]
+Description=University AI policy source observation
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=aischool
+StateDirectoryMode=0700
+UMask=0077
+WorkingDirectory=/opt/aischool
+Environment=PYTHONPATH=/opt/aischool/lib
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -S /opt/aischool/monitor.py run /opt/aischool/sources.json
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+MemoryMax=768M
+TimeoutStartSec=3h

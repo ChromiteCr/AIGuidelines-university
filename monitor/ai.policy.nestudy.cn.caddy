@@ -1,0 +1,16 @@
+http://ai.policy.nestudy.cn, https://ai.policy.nestudy.cn {
+	# Keep loopback HTTP available for origin checks before DNS cutover.
+	@publicHTTP {
+		protocol http
+		not remote_ip 127.0.0.1 ::1
+	}
+	redir @publicHTTP https://ai.policy.nestudy.cn{uri} 308
+
+	root * /var/www/ai.policy.nestudy.cn/current
+	encode zstd gzip
+	file_server
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+}

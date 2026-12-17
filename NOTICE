@@ -14,6 +14,7 @@ citing, or reusing anything here.
 -----------------------------------------------------------------------------
 
     tools/*.py
+    monitor/*.py
     atlas/atlas.template.html
     docs/index.html    （模板部分；见第 2 节关于其中内嵌的数据）
 

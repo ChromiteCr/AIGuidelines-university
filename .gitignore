@@ -15,5 +15,12 @@ scratchpad/
 *.raw.json
 rebuilt.json
 
+# Private policy observation archive and local deployment inputs
+*.sqlite3
+*.sqlite3-*
+monitor/history.lock
+monitor/sources.json
+monitor/lib/
+
 # local preview config for the Claude app
 .claude/launch.json

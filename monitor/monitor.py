@@ -6,11 +6,14 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import zlib
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fetch import Collector, PARSER
 
@@ -86,6 +89,63 @@ def check_space(folder):
         raise OSError("Less than 2 GiB free: stopped without pruning any history")
 
 
+def request_order(sources):
+    # A known Retry-After route must not preempt other documents on the same origin.
+    return sorted(sources, key=lambda url: any(ref.get("check_last") for ref in sources[url]))
+
+
+def canary(sources, baseline):
+    """Compare a full fresh collection to a previous canary without opening the archive."""
+    failed = {row["url"] for row in baseline["failures"]}
+    known = failed | {row["url"] for key in ("other_successes", "recovered_and_added")
+                      for row in baseline[key]}
+    previous = {}
+    hosts = {}
+    for url in request_order(sources):
+        refs = sources[url]
+        matches = {url} & known or {ref.get("original_url") for ref in refs} & known
+        if len(matches) != 1:
+            raise ValueError(f"Ambiguous or missing canary source: {url}")
+        previous[url] = matches.pop()
+        hosts.setdefault(urlsplit(url).netloc, []).append(url)
+    if set(previous.values()) != known or len(known) != len(sources):
+        raise ValueError("Canary registry does not cover the complete baseline")
+
+    client = Collector(sources)
+    counts = Counter()
+
+    def probe(url):
+        old_url = previous[url]
+        row = {"url": url, "previous_url": old_url}
+        try:
+            doc = client.fetch(url, None)
+        except Exception as exc:
+            row["error"] = f"{type(exc).__name__}: {exc}"[:300]
+            row["result"] = "still_failed" if old_url in failed else "regression"
+        else:
+            row.update(transport=doc.transport, final_url=doc.url, chars=len(doc.text), mime=doc.mime)
+            row["result"] = "retained"
+            if old_url in failed:
+                row["result"] = "canonical" if url != old_url else doc.transport
+                match = re.search(r"\b(?:AI|ChatGPT|generative|essay|applicants|integrity)\b|生成AI",
+                                  doc.text, re.I)
+                start = max(0, match.start() - 45) if match else 0
+                row["excerpt"] = doc.text[start:start + 180]
+        return row
+
+    def probe_host(urls):
+        return [probe(url) for url in urls]
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for future in as_completed([pool.submit(probe_host, urls) for urls in hosts.values()]):
+            for row in future.result():
+                counts[row["result"]] += 1
+                print(json.dumps(row, ensure_ascii=False), flush=True)
+    errors = counts["still_failed"] + counts["regression"]
+    print(json.dumps(dict(urls=len(sources), ok=len(sources) - errors, failed=errors, counts=counts)))
+    return counts["regression"]
+
+
 def collect(db, folder, sources):
     check_space(folder)
     db.executescript(SCHEMA)
@@ -95,7 +155,7 @@ def collect(db, folder, sources):
     failures = 0
     with ThreadPoolExecutor(max_workers=3) as pool:
         pending = {}
-        for url in sources:
+        for url in request_order(sources):
             old = latest(db, url)
             pending[pool.submit(client.fetch, url, old)] = url, old
         try:
@@ -172,12 +232,20 @@ def main():
     parser.add_argument("--db", type=Path, default=Path("/var/lib/aischool/history.sqlite3"))
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("run").add_argument("registry", type=Path)
+    dry = commands.add_parser("canary", help="read-only fresh check against a prior canary JSON")
+    dry.add_argument("registry", type=Path)
+    dry.add_argument("baseline", type=Path)
     commands.add_parser("report")
     commands.add_parser("history").add_argument("url")
     for action in ("diff", "text"):
         commands.add_parser(action).add_argument("id", type=int)
     args = parser.parse_args()
     os.umask(0o077)
+    if args.command == "canary":
+        if canary(json.loads(args.registry.read_text(encoding="utf-8")),
+                  json.loads(args.baseline.read_text(encoding="utf-8"))):
+            raise SystemExit("Canary found regressions")
+        return
     if args.command == "run":
         with args.db.with_suffix(".lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

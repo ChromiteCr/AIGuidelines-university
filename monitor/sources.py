@@ -77,6 +77,12 @@ def registry():
                 ref[field] = source[field]
         if "final_url" in ref:
             checked_url(ref["final_url"])
+        if "document_transport" in change:
+            if change["document_transport"] != "curl_cffi" or parts.netloc != "admissions.unc.edu":
+                raise ValueError(f"Unknown document transport review: {url}")
+            ref["document_transport"] = change["document_transport"]
+        if change.get("check_last") is True:
+            ref["check_last"] = True
         if {"data_url", "data_format", "expected_path"} & ref.keys():
             data = checked_url(ref.get("data_url", ""))
             if (data.netloc != parts.netloc or data.query
@@ -111,6 +117,20 @@ def registry():
     conflicts = retired.keys() & (overrides.keys() | urls.keys())
     if unmatched or conflicts:
         raise ValueError(f"Check unmatched or conflicting overrides: {sorted(unmatched | conflicts)}")
+
+    for origin, review in audit.get("robots_reviews", {}).items():
+        if (origin != "https://www.waseda.jp" or review["signature"] != "waseda-cloudflare-403"
+                or not review["reason"].strip() or not review["reviewed"] or not review["paths"]):
+            raise ValueError(f"Invalid robots review: {origin}")
+        for path in review["paths"]:
+            url = origin + path
+            if not path.startswith("/") or url not in urls:
+                raise ValueError(f"Unregistered robots review: {url}")
+            expected = origin + review["redirects"].get(path, path)
+            for ref in urls[url]:
+                if ref.get("data_url") or ref.get("final_url", url) != expected:
+                    raise ValueError(f"Invalid reviewed route: {url}")
+                ref["robots_review"] = review["signature"]
 
     for area in ("campus", "admissions"):
         schools = {ref["school"] for refs in urls.values() for ref in refs if ref["area"] == area}

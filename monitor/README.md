@@ -16,16 +16,42 @@ python3 -m venv .venv
 
 原 30 校从 `univ/` 的来源字段读取（如有 `univ/full/` 完整稿则优先读取），不把正文中的链接当成政策来源。补充学校和招生资料以 `expansion/academic-index.json`、`admissions/application-index.json` 的来源数组为准。平台来源单列。同一 URL 只检查一次，每次观测都存当时的全部来源关系。清单变动时核对新增域名、跳转目标及适用范围后再部署；不要自动收录任意链接。
 
-`overrides.json` 是人工复核的增量清单，编号对应 B1 首轮 `checks.id`。`overrides` 按原网址登记已验证的 HTTPS 迁址、最终地址或公开数据路径；`retired` 记录停止访问的原因（包括待核实使用条款的 NUS 图书馆）；`additions` 补充逐项核验的来源，必填发布单位、适用范围、来源性质和收录理由。编译时保留 `original_url`、`migration_note` 等溯源信息，不改原研究材料。B1a 清单从 224 个网址停用 4 个、新增 38 个，共 258 个，校内与申请分别要求覆盖 `01`–`52`。
+`overrides.json` 是人工复核的增量清单，编号对应 B1 首轮 `checks.id`。`overrides` 按原网址登记已验证的 HTTPS 迁址、最终地址、公开数据路径或传输选择；`robots_reviews` 仅登记逐条复核的特殊响应和精确路径；`retired` 记录停止访问的原因（包括待核实使用条款的 NUS 图书馆）；`additions` 补充逐项核验的来源，必填发布单位、适用范围、来源性质和收录理由。编译时保留 `original_url`、`migration_note` 等溯源信息，不改原研究材料。B1a 清单从 224 个网址停用 4 个、新增 38 个，共 258 个，校内与申请分别要求覆盖 `01`–`52`。JHU Imagine 的 robots 已转向 ILLD 首页；按 Hub 的 2025 年站点地图、canonical 标签、正文和 IT@JH 政策链接，改用[同名原始公告](https://hub.jhu.edu/at-work/2025/05/29/next-chapter-of-ai-at-johns-hopkins/)，不是把首页当作公告。
 
 清单覆盖、当次可达、存在适用的 AI 规则是三件事。单校页面标出每个来源的适用范围。例如早稻田大学英文学专业的禁用规定只适用于指定论文与报告；UC Education Abroad Program 的早稻田申请流程仅适用于 UC 交换生，不说明该校学位申请的 AI 要求。Common App 的学校专页与 QuestBridge 的分校申请要求按具体申请渠道登记，不当作校方普遍适用的规则。学校级可达数不能代替逐网址的检查结果。
 
 ## 采集与提取
 
 - `curl -q --http2 --compressed` 使用默认 TLS 校验，允许协商 HTTP/1.1。明确标识 `AISchoolObservatory`，发送内容类型和语言偏好；不自动跟随跳转，仅按来源检查 HTTPS 同主机或已登记的最终主机。连接限时 10 秒，每次请求限时 25 秒，解压后正文最多 16 MiB。每批最多 3 个工作线程，同主机串行，间隔至少 2 秒；遵守更长的 `Crawl-delay` 和 `Request-rate`，超过 120 秒则停止访问。HTTP 429 或任何 `Retry-After` 会停止本批该主机后续访问，跳过的来源不记作已收到同样的 HTTP 状态。
-- 仅在本机 `curl` 不存在或缺少所需功能且没有 HTTP 响应时，按需加载 `curl_cffi`，沿用同一采集身份、TLS 校验、大小和时间限制。不因拒绝、验证页或限流切换客户端。Blogger 的 `www.google.com/sorry/` 是验证入口，不是文章迁址，不跟随也不记录其临时参数。
-- `Protego` 按主机检查 `robots.txt`，发送 `Accept: text/plain, */*;q=0.1`；常规 404/410 视为文件缺失。Tisch 的确切 `/robots.txt` 把纯文本标成 HTML，只有指令格式通过验证才交给 `Protego`，照常执行禁止项。`fetch.ROBOTS_SOFT_404` 只认可两个 Emory 主机到指定 S3 错误页和 Georgia Tech 招生网站到 `/404page` 的核验跳转链，须再次确认 HTML 为 404 而非拒绝或验证页。其他跨主机跳转或 HTML 不放行。Vanderbilt 的 HTTP 200 内嵌 403、早稻田主站的 HTTP 403、JHU 未登记的跨站跳转均不视为许可。
+- 本机 `curl` 不存在或缺少所需功能且没有 HTTP 响应时，用 `curl_cffi` 沿用默认采集身份。当前主机的 robots 或正文遇到 202/403/405/406 或可识别的挑战页时，最多切换一次至 `curl_cffi` 的标准 Chrome 配置，并用 `X-Observatory` 标识采集器。保留 TLS 校验、逐跳检查和相同的时间、体积限制。切换后先复查 robots；两次可读规则都须允许，采用更长的访问间隔。限流、交互验证、认证要求和明示禁止均不会触发重试。Blogger 的 `www.google.com/sorry/` 不跟随也不记录临时参数。
+- UNC 招生的原申请题目路径及新生申请页曾触发 `403 + Retry-After`。增量清单标注这两条路径与审核方 AI FAQ 的 `document_transport`，在**新批次**中先校验两层 robots 再直接用第二层取正文，以免反复触发已知拒绝；仍遵守 10 秒间隔，不访问禁抓的分类目录，已触发退避时不得切换。
+- `Protego` 按主机检查 `robots.txt`，发送 `Accept: text/plain, */*;q=0.1`；常规 404/410 视为文件缺失。Tisch 的确切 `/robots.txt` 把纯文本标成 HTML，只有指令格式通过验证才交给 `Protego`，照常执行禁止项。`fetch.ROBOTS_SOFT_404` 只认可两个 Emory 主机到指定 S3 错误页和 Georgia Tech 招生网站到 `/404page` 的核验跳转链，须再次确认 HTML 为 404 而非拒绝或验证页。
+- 2026-12-17 本地核验：早稻田 `www.waseda.jp/robots.txt` 两层都返回 Cloudflare 的 `Attention Required!` 403 无指令页，但五份公开资料均有有效正文。仅在第二层仍匹配该主机、状态、服务器和错误页特征且没有指令或交互验证时，限清单中的五个完整路径及一个核验跳转，间隔 5 秒。每批重读 robots，绝不将该例外扩展到新路径或未知响应。Oxford 可读规则允许三个登记路径，须间隔 20 秒，无需例外。Vanderbilt 招生 `/robots.txt` 是 AmazonS3 HTTP 200、118 字节的内嵌 403；对照 `/nonexistent-s3-missing-check-98765` 返回 404、108,458 字节，不能判定 robots 缺失，不放行。
 - `b1a.1` 保留导航容器内的标签页正文，对比 `main`、布局区、`body` 与完整文档，兼顾标题单独成栏和正文落在 `body` 外的页面。仅 Common App 欺诈政策与 UChicago 两个申请页面采用登记的同源 HTTPS `data_url`，人读页面与数据路径都须通过 robots 检查。按 `expected_path` 和 `data_format` 限定 Gatsby 的页面记录，不索引站点集合。原件保存 JSON，`final_url` 仍指向人读页面。PDF 由独立的 `pypdf` 子进程提取，限时 45 秒。不模拟登录、不执行页面脚本。
+
+### 隔离复测
+
+在不含生产数据库的独立目录，用重新编译的 `sources.json`、Run 2 原始清单和下方准备的 Linux 依赖运行（`fetch.py` 和 `monitor.py` 放在当前目录）：
+
+```sh
+PYTHONPATH=lib python3 -BS monitor.py canary sources.json b1a-canary-v2.raw.json
+```
+
+该命令不打开 SQLite、不归档或发布，只逐条向标准输出写私有 JSON Lines。先核对 `failures`、`other_successes`、`recovered_and_added` 与新清单一一对应（迁址按 `original_url` 对应），再按主机分组三线程复测全量。原成功项记 `retained` 或 `regression`（有回退时退出码非零）；原失败项记 `still_failed`、`curl`、`curl_cffi` 或 `canonical`（迁址优先，不重复统计）。恢复项附最终 URL、字符数、传输方式和短摘录，须人工核实，不以 HTTP 200 或出现 “AI” 字样推定政策。不同出口的结果不可替代服务器复测。
+
+以下路径在 2026-12-17 本地两层复测时仍未取得可读 robots。表中服务器列**仅指 Run 2**，不是新版本的服务器实测。相同主机复用首次 robots 结果，没有向每个路径重复发请求；没有证据说明这些来源已失效，全部留在清单。
+
+| 主机与路径 | Run 2 服务器 robots / 本地 robots | 已有范围不同的材料 |
+|---|---|---|
+| `admissions.vanderbilt.edu/apply/first-year-process` | 两者均为 HTTP 200 内嵌 403，见上文 S3 对照 | 研究生院、QuestBridge 不含该本科 AI FAQ |
+| `admission.virginia.edu/node/1146`、`/faq` | 两者均为 Cloudflare 403 | UVA 新闻、招生官博客与 QuestBridge 不能代替 AI 答案及 FAQ 索引 |
+| `www.nyu.edu/faculty/teaching-and-learning-resources/Student-Learning-with-Generative-AI.html` | AWS WAF 405 人机验证 / AWS WAF 202 | Steinhardt 与图书馆资料不等同全校学生指引 |
+| `www.nyu.edu/admissions/undergraduate-admissions/how-to-apply.html`、`/admissions/undergraduate-admissions/how-to-apply/application-authenticity.html` | 同上 | Silver 公报只引用真实性要求并链接原文；Tisch、Wagner 仅适用于各自项目 |
+| `www.wellesley.edu/admission-aid/apply/first-year-applicants`、`/admission-aid/apply/application-advice` | 两者均为 Cloudflare 403 | Common App、QuestBridge 只说明申请渠道，未核实同等校方 AI 规则 |
+
+另有 `admissions.unc.edu/application-prompts-for-2025-2026/`：Run 2 为 HTTP 403 退避，本地可读 robots，题目页跳转至 `/application-prompts-for-2026-2027/`，但目标返回 Varnish 403、`Retry-After: 0`。未核实新正文，不直接换址。新生申请页不等同题目页。`admissions.unc.edu/faqs/does-undergraduate-admissions-use-ai-and-why/` 在 Run 2 和本地全量复测中均因同主机退避跳过；独立复核取得 492 字符，当前答复与九月资料不同，需人工核验，不可推论申请人用法。题目页现标 `check_last`，将已知易触发退避的请求排在其他来源之后；局部复测时 FAQ 自身也曾返回 403 退避，不保证该主机始终可读。
+
+2026-12-17 本地全量复测（调整上述检查顺序前）：Run 2 的 40 项中 10 项普通 curl 可读、19 项第二层可读、1 项通过 JHU 迁址恢复（实际使用第二层，单列），10 项仍失败。原可达的 218 项中 217 项成功，`https://uvaapplication.blogspot.com/2026/09/customizing-common-app-essay-for-uva.html` 间歇跳转至 Google 验证页，未跟随。合计 **247/258**，退出码 1。该博客局部复测又取得 6,244 字符，不能据此改写整批计数。未在服务器重新测量，未部署浏览器或改动服务资源限制。
 
 ## 部署与运行
 
@@ -36,7 +62,7 @@ python3 -m venv .venv
 
 ### Linux x86_64 离线依赖（CPython 3.12）
 
-`requirements.txt` 包含可选后备库 `curl-cffi` 及配套的 `cffi`、`pycparser`、`certifi`。其中有原生扩展，不能复制 macOS 的环境。在联网构建机下载目标平台 wheel：
+`requirements.txt` 已锁定第二层所需的 `curl-cffi` 及配套的 `cffi`、`pycparser`、`certifi`。其中有原生扩展，不能复制 macOS 的环境。在联网构建机下载目标平台 wheel：
 
 ```sh
 .venv/bin/python -m pip download --only-binary=:all: --platform manylinux_2_17_x86_64 \
@@ -53,6 +79,8 @@ PYTHONPATH=monitor/lib python3 -BS -c 'import bs4, protego, pypdf, curl_cffi'
 ```
 
 将验证过的 `monitor/lib/` 作为完整版本部署到 `/opt/aischool/lib/`，保留 wheel 自带的动态库和目录结构。服务通过 `PYTHONPATH` 加载，不使用系统包管理器，也不往系统 Python 安装依赖。
+
+本次升级不改依赖版本、数据库或 systemd 单元。先在隔离目录确认 `curl-cffi==0.17.1` 及其依赖齐全；缺失时按上文构建整套 `lib/`。仅在复测通过且获准上线后，等待当前任务结束，备份并一起替换 `/opt/aischool/` 下的 `fetch.py`、`monitor.py`、重新编译的 `sources.json` 及必要的 `lib/`。不需要部署 `overrides.json`、测试基准或浏览器。下次运行前检查文件属主和服务可读性；回退使用同一套旧文件，不回滚历史库。
 
 ## 私有查询与历史引用
 

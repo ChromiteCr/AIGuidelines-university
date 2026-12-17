@@ -1,8 +1,34 @@
 {
+  "robots_reviews": {
+    "https://www.waseda.jp": {
+      "signature": "waseda-cloudflare-403",
+      "reviewed": "2026-12-17",
+      "reason": "Both transports received the Cloudflare Attention Required error for /robots.txt without robot directives. These five public documents alone returned verified text, including the registered same-origin slash redirect. Recheck robots every run; any published rules supersede this review.",
+      "paths": [
+        "/top/en/news/77786",
+        "/inst/weekly/features/specialissue-ai?lng=en",
+        "/inst/admission/en/undergraduate/english/",
+        "/fsci/assets/uploads/2025/10/Application-Guide-for-September-2026-Entry_FSE.pdf",
+        "/fire/sils/assets/uploads/2026/08/Essay-Question_Apr2027.pdf"
+      ],
+      "redirects": {
+        "/inst/weekly/features/specialissue-ai?lng=en": "/inst/weekly/features/specialissue-ai/?lng=en"
+      }
+    }
+  },
   "overrides": {
     "https://oit.princeton.edu/policies/generative-ai-tools-use-policy": {
       "final_url": "https://oit.princeton.edu/about/policies/generative-ai-tools-use-policy",
       "migration_note": "#16: OIT moved the policy under /about/policies/."
+    },
+    "https://imagine.jhu.edu/blog/2025/07/28/the-next-chapter-in-ai-at-johns-hopkins-begins/": {
+      "canonical_url": "https://hub.jhu.edu/at-work/2025/05/29/next-chapter-of-ai-at-johns-hopkins/",
+      "title": "The next chapter in AI at Johns Hopkins begins",
+      "publisher": "Johns Hopkins University — Hub staff report",
+      "scope": "Johns Hopkins enterprise-wide responsible use of AI; summary, not the EP course framework",
+      "authority": "official-university-summary",
+      "page_date": "2025-05-29",
+      "migration_note": "Imagine now redirects robots to the ILLD homepage. The Hub’s 2025 sitemap and canonical link identify the original announcement; its guidance and IT@JH policy link match the reviewed summary."
     },
     "https://oercs.berkeley.edu/appropriate-use-generative-ai-tools": {
       "canonical_url": "https://ai.berkeley.edu/guidance/appropriate-use-generative-and-agentic-ai",
@@ -13,6 +39,20 @@
       "canonical_url": "https://ai.unc.edu/guidelines-tools/teaching-generative-ai-usage-guidance/",
       "title": "Teaching Generative AI Usage Guidance",
       "migration_note": "#49: Faculty guidance linked from the sitemap replaces a 404. Intermittent; do not assume the old tiers still apply."
+    },
+    "https://admissions.unc.edu/apply/types-of-applications/first-year/": {
+      "document_transport": "curl_cffi",
+      "migration_note": "Fresh local verification also returned HTTP 403 with Retry-After for the first-year document. Check both robots policies, then use the same document transport as the two reviewed UNC Admissions routes."
+    },
+    "https://admissions.unc.edu/application-prompts-for-2025-2026/": {
+      "document_transport": "curl_cffi",
+      "check_last": true,
+      "migration_note": "The redirect to the 2026–27 prompts can trigger HTTP 403 with Retry-After. Schedule after the first-year page and reviewer FAQ so a rejection cannot suppress those checks. Never retry after backoff."
+    },
+    "https://admissions.unc.edu/faqs/does-undergraduate-admissions-use-ai-and-why/": {
+      "document_transport": "curl_cffi",
+      "title": "Does Undergraduate Admissions use AI in its review of applications?",
+      "migration_note": "Run 2: skipped after host backoff. Verified the revised reviewer-side FAQ and self-canonical link; the answer differs from the September research and needs human review. The disallowed category index remains retired."
     },
     "https://genai.provost.virginia.edu/guidance-for-faculty-students": {
       "canonical_url": "https://ai.provost.virginia.edu/guidance-for-faculty-and-students",

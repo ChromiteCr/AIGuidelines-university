@@ -82,6 +82,17 @@ class Sources(unittest.TestCase):
                 with self.subTest(prefix=prefix), self.assertRaises(ValueError):
                     sources.registry()
 
+    def test_robots_review_rejects_other_origins_and_changed_redirects(self):
+        audit = json.loads(sources.OVERRIDES.read_text(encoding="utf-8"))
+        origin, review = next(iter(audit["robots_reviews"].items()))
+        with patch.object(sources, "OVERRIDES") as file:
+            for host, entry in [("https://other.example", review),
+                                (origin, dict(review, redirects={})),
+                                (origin, dict(review, paths=["/*"]))]:
+                file.read_text.return_value = json.dumps({**audit, "robots_reviews": {host: entry}})
+                with self.subTest(host=host), self.assertRaisesRegex(ValueError, "review"):
+                    sources.registry()
+
     def test_main_text_and_block_page(self):
         html = f"<nav>v1</nav><main>{RULE}<script>abc</script></main>"
         self.assertEqual(fetch.extract(html.encode(), "text/html"), RULE.strip())
@@ -238,7 +249,7 @@ class Sources(unittest.TestCase):
                 client.fetch(url, None)
             get.assert_called_once()
 
-    def test_optional_transport_handles_unavailable_curl_without_retrying_http_denials(self):
+    def test_optional_transport_handles_unavailable_curl_and_keeps_request_single_attempt(self):
         with patch("fetch.subprocess.Popen", side_effect=FileNotFoundError), patch(
                 "fetch.cffi_request", return_value=(200, Message(), b"User-agent: *")) as fallback:
             fetch.Origin().robots(URL)
@@ -286,6 +297,142 @@ class Sources(unittest.TestCase):
         self.assertEqual(options[library.CurlOpt.FOLLOWLOCATION], 0)
         self.assertEqual(options[library.CurlOpt.USERAGENT], fetch.AGENT.encode())
 
+    def test_chrome_profile_has_same_limits_and_declares_collector(self):
+        library = MagicMock()
+        profile = MagicMock(DEFAULT_CHROME="chrome-test")
+        client = library.Curl.return_value
+        client.impersonate.return_value = 0
+        options = {}
+        client.setopt.side_effect = options.__setitem__
+        client.perform.side_effect = lambda: options[library.CurlOpt.HEADERDATA].write(b"HTTP/2 200\r\n\r\n")
+        with patch.dict("sys.modules", {"curl_cffi": library, "curl_cffi.requests.impersonate": profile}):
+            fetch.cffi_request(URL, {}, 1024, chrome=True)
+        client.impersonate.assert_called_once_with("chrome-test")
+        self.assertIn(f"X-Observatory: {fetch.AGENT}".encode(), options[library.CurlOpt.HTTPHEADER])
+        self.assertEqual(options[library.CurlOpt.FOLLOWLOCATION], 0)
+        self.assertEqual(options[library.CurlOpt.MAXFILESIZE_LARGE], 1024)
+        client.close.assert_called_once()
+
+    @patch("fetch.time.sleep")
+    def test_fallback_rechecks_robots_and_preserves_stricter_rule_and_rate(self, sleep):
+        for blocked in [(status, {}, b"") for status in (202, 403, 405, 406)] + [
+                (200, {}, b"<title>Just a moment...</title>"),
+                (200, {}, b"<script>window.gokuProps = {};</script>")]:
+            client = fetch.Collector({URL: []})
+            origin = client.origins["university.example"]
+            meta = Message()
+            meta["Content-Type"] = "text/plain"
+            with self.subTest(blocked=blocked), patch.object(origin, "curl", side_effect=[
+                    (200, {}, b"User-agent: *\nDisallow: /other\nRequest-rate: 2/30"), blocked]), patch(
+                    "fetch.cffi_request", side_effect=[
+                        (200, {}, b"User-agent: *\nCrawl-delay: 5"), (200, meta, RULE.encode())]) as alt:
+                doc = client.fetch(URL, None)
+                self.assertEqual((doc.transport, doc.text), ("curl_cffi", RULE.strip()))
+                self.assertEqual([call.args[0] for call in alt.call_args_list],
+                                 ["https://university.example/robots.txt", URL])
+                self.assertTrue(all(call.kwargs["chrome"] for call in alt.call_args_list))
+                self.assertGreater(sleep.call_args.args[0], 14)
+                with self.assertRaisesRegex(ValueError, "disallowed"):
+                    origin.get("https://university.example/other", {})
+                self.assertEqual(alt.call_count, 2)
+
+    @patch("fetch.time.sleep")
+    def test_explicit_denial_from_either_transport_stops_before_document(self, _sleep):
+        deny = (200, {}, b"User-agent: AISchoolObservatory\nDisallow: /policy")
+        refused = (403, {}, b"")
+        for plain, expected_calls in [([deny], 0), ([refused], 1),
+                                      ([(200, {}, b"User-agent: *\nAllow: /"), refused], 1)]:
+            with self.subTest(plain=plain), patch.object(fetch.Origin, "curl", side_effect=plain), patch(
+                    "fetch.cffi_request", return_value=deny) as alt:
+                with self.assertRaisesRegex(ValueError, "disallowed"):
+                    fetch.Origin().get(URL, {})
+                self.assertEqual(alt.call_count, expected_calls)
+                if expected_calls:
+                    self.assertEqual(alt.call_args.args[0], "https://university.example/robots.txt")
+
+    @patch("fetch.time.sleep")
+    def test_unc_review_never_overrides_robots_or_host_backoff(self, _sleep):
+        url = "https://admissions.unc.edu/application-prompts-for-2025-2026/"
+        registry = {url: sources.registry()[url]}
+        robots = "https://admissions.unc.edu/robots.txt"
+        allow = (200, {}, b"User-agent: *\nCrawl-delay: 10")
+        with patch.object(fetch.Origin, "curl", return_value=allow) as plain, patch(
+                "fetch.cffi_request", side_effect=[allow, (403, {"Retry-After": "60"}, b"")]) as alt:
+            client = fetch.Collector(registry)
+            with self.assertRaisesRegex(ValueError, "server requested backoff"):
+                client.fetch(url, None)
+            with self.assertRaisesRegex(ValueError, "skipped after host backoff"):
+                client.fetch(url, None)
+            self.assertEqual([c.args[0] for c in plain.call_args_list], [robots])
+            self.assertEqual([c.args[0] for c in alt.call_args_list], [robots, url])
+        with patch.object(fetch.Origin, "curl", return_value=(
+                200, {}, b"User-agent: *\nDisallow: /")), patch("fetch.cffi_request") as alt:
+            with self.assertRaisesRegex(ValueError, "disallowed"):
+                fetch.Collector(registry).fetch(url, None)
+            alt.assert_not_called()
+
+    @patch("fetch.time.sleep")
+    def test_interactive_backoff_and_repeated_challenge_fail_closed(self, _sleep):
+        for status, headers, body in [(405, {}, b"<title>Human Verification</title>"),
+                                      (403, {"x-amzn-waf-action": "captcha"}, b""),
+                                      (200, {}, b'<div class="cf-turnstile">'),
+                                      (403, {"Retry-After": "30"}, b""),
+                                      (403, {}, b"User-agent: *\nDisallow: /")]:
+            with self.subTest(body=body), patch.object(fetch.Origin, "curl", return_value=(
+                    status, headers, body)), patch("fetch.cffi_request") as alt:
+                with self.assertRaises(ValueError):
+                    fetch.Origin().get(URL, {})
+                alt.assert_not_called()
+        with patch.object(fetch.Origin, "curl", return_value=(202, {}, b"")), patch(
+                "fetch.cffi_request", return_value=(200, {}, b"Access Denied")) as alt:
+            origin = fetch.Origin()
+            for _ in range(2):
+                with self.assertRaisesRegex(ValueError, "robots unavailable"):
+                    origin.get(URL, {})
+            alt.assert_called_once()
+
+    @patch("fetch.time.sleep")
+    def test_reviewed_waseda_robots_only_permits_exact_routes_and_live_rules_win(self, _sleep):
+        url = "https://www.waseda.jp/inst/weekly/features/specialissue-ai?lng=en"
+        registry = {url: sources.registry()[url]}
+        final = registry[url][0]["final_url"]
+        body = b'<html><title>Attention Required! | Cloudflare</title><div id="cf-error-details">'
+        refusal = (403, {"Server": "cloudflare"}, body)
+        meta = Message()
+        meta["Content-Type"] = "text/plain"
+        client = fetch.Collector(registry)
+        with patch.object(fetch.Origin, "curl", return_value=refusal), patch("fetch.cffi_request", side_effect=[
+                refusal, (301, {"Location": final}, b""), (200, meta, RULE.encode())]) as alt:
+            self.assertEqual(client.fetch(url, None).url, final)
+            with self.assertRaisesRegex(ValueError, "outside reviewed"):
+                client.origins["www.waseda.jp"].get(final + "&unreviewed", {})
+            self.assertEqual(alt.call_count, 3)
+        with patch.object(fetch.Origin, "curl", return_value=(403, {}, b"Forbidden")), patch(
+                "fetch.cffi_request", return_value=refusal):
+            with self.assertRaisesRegex(ValueError, "robots unavailable"):
+                fetch.Collector(registry).fetch(url, None)
+        for reply in [(200, {}, b"User-agent: *\nDisallow: /inst/"),
+                      (403, {}, body), (403, refusal[1], body + b"\nDisallow: /"),
+                      (403, refusal[1], body + b'<div class="cf-turnstile">')]:
+            with self.subTest(reply=reply), patch.object(fetch.Origin, "curl", return_value=refusal), patch(
+                    "fetch.cffi_request", return_value=reply) as alt:
+                with self.assertRaises(ValueError):
+                    fetch.Collector(registry).fetch(url, None)
+                alt.assert_called_once()
+
+    @patch("fetch.time.sleep")
+    def test_vanderbilt_s3_forbidden_body_is_not_a_missing_key(self, _sleep):
+        url = "https://admissions.vanderbilt.edu/apply/first-year-process"
+        reply = (200, {"Server": "AmazonS3", "Content-Type": "text/plain"},
+                 b"<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n"
+                 b"<center><h1>403 Forbidden</h1></center>\r\n</body>\r\n</html>\r\n")
+        with patch.object(fetch.Origin, "curl", return_value=reply) as plain, patch(
+                "fetch.cffi_request", return_value=reply) as alt:
+            with self.assertRaisesRegex(ValueError, "robots unavailable"):
+                fetch.Collector({url: []}).fetch(url, None)
+            for transport in (plain, alt):
+                self.assertEqual(transport.call_args.args[0], "https://admissions.vanderbilt.edu/robots.txt")
+
     def test_exact_reviewed_robots_404s(self):
         for host in ("online.college.emory.edu", "writingprogram.emory.edu", "admission.gatech.edu"):
             url = f"https://{host}/policy"
@@ -318,7 +465,8 @@ class Sources(unittest.TestCase):
             with self.subTest(host=host), patch.object(fetch.Origin, "request", return_value=reply) as get:
                 with self.assertRaisesRegex(ValueError, "robots"):
                     fetch.Origin().get(f"https://{host}/policy", {})
-                self.assertEqual(get.call_count, 1)
+                self.assertLessEqual(get.call_count, 2)
+                self.assertEqual({c.args[0] for c in get.call_args_list}, {f"https://{host}/robots.txt"})
 
     def test_curl_headers_http2_http11_and_decoded_limit(self):
         responses = [b"HTTP/2 103\r\nLink: </css>\r\n\r\nHTTP/2 200", b"HTTP/1.1 200 OK"]
@@ -377,6 +525,60 @@ class Sources(unittest.TestCase):
             old = dict(final_url=URL, etag="v1", modified=None, parser=fetch.PARSER)
             self.assertIsNone(client.fetch(URL, old))
             get.assert_called_with(URL, {"If-None-Match": "v1"})
+
+
+class Canary(unittest.TestCase):
+    @patch("fetch.time.sleep")
+    def test_volatile_route_runs_after_siblings_without_retrying_backoff(self, _sleep):
+        registry = {u: refs for u, refs in sources.registry().items()
+                    if u.startswith("https://admissions.unc.edu/")}
+        prompts = next(u for u in registry if "prompts" in u)
+        before = {"failures": [{"url": u} for u in registry], "other_successes": [],
+                  "recovered_and_added": []}
+        allowed = (200, {}, b"User-agent: *\nCrawl-delay: 10")
+        meta = Message()
+        meta["Content-Type"] = "text/plain"
+
+        def reply(url, *args, **kwargs):
+            if url.endswith("/robots.txt"):
+                return allowed
+            if url == prompts:
+                return 403, {"Retry-After": "0"}, b""
+            return 200, meta, RULE.encode()
+
+        with patch.object(fetch.Origin, "curl", return_value=allowed), patch(
+                "fetch.cffi_request", side_effect=reply), redirect_stdout(io.StringIO()) as out:
+            monitor.canary(registry, before)
+        *rows, summary = [json.loads(line) for line in out.getvalue().splitlines()]
+        self.assertEqual(summary["counts"], {"curl_cffi": 2, "still_failed": 1})
+        self.assertEqual(rows[-1]["url"], prompts)
+        self.assertIn("backoff", rows[-1]["error"])
+
+    def test_read_only_comparison_separates_canonical_and_transport_recoveries(self):
+        new = URL + "/new"
+        registry = {new: [{"original_url": URL}], URL + "/alt": [], URL + "/prior": []}
+        before = {"failures": [{"url": URL}, {"url": URL + "/alt"}],
+                  "other_successes": [{"url": URL + "/prior"}], "recovered_and_added": []}
+
+        def fetch_doc(url, previous):
+            self.assertIsNone(previous)
+            if url.endswith("/prior"):
+                raise ValueError("unavailable")
+            return fetch.Document(url, b"body", RULE, "text/plain", transport="curl_cffi")
+
+        with patch.object(fetch.Collector, "fetch", side_effect=fetch_doc), redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(monitor.canary(registry, before), 1)
+        *rows, summary = [json.loads(line) for line in out.getvalue().splitlines()]
+        self.assertEqual(summary, {"urls": 3, "ok": 2, "failed": 1, "counts": {
+            "regression": 1, "canonical": 1, "curl_cffi": 1}})
+        canonical = next(row for row in rows if row["url"] == new)
+        self.assertEqual(canonical["previous_url"], URL)
+        self.assertEqual(canonical["chars"], len(RULE))
+        self.assertIn("course rules", canonical["excerpt"])
+        with patch.object(fetch.Collector, "fetch") as request:
+            with self.assertRaisesRegex(ValueError, "complete baseline"):
+                monitor.canary({new: registry[new]}, before)
+            request.assert_not_called()
 
 
 class Archive(unittest.TestCase):

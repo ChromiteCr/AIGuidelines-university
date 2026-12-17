@@ -28,10 +28,58 @@ ROBOTS_SOFT_404 = {
     "admission.gatech.edu": "https://admission.gatech.edu/404page",
 }
 BLOCKED = re.compile(
-    r"just a moment\.\.\.|access denied|request (?:rejected|blocked)|captcha|"
+    r"just a moment(?:\.\.\.)?|access denied|request (?:rejected|blocked)|captcha|human verification|"
     r"page not found|403 forbidden|verify (?:that )?you are human|attention required!|"
     r"enable javascript and cookies to continue|sign in to your account", re.I
 )
+ROBOTS_DIRECTIVE = re.compile(
+    rb"(?:user-agent|disallow|allow|crawl-delay|request-rate)\s*:", re.I
+)
+INTERACTIVE = re.compile(
+    rb"<title[^>]*>\s*(?:human verification|verify (?:that )?you are human|captcha|sign in|log in)\b|"
+    rb"class=[\"'](?:cf-turnstile|g-recaptcha|h-captcha)[\"']", re.I
+)
+CHALLENGE = re.compile(
+    rb"(?:^\s*|<title[^>]*>\s*)(?:just a moment|access denied|attention required!|403 forbidden|"
+    rb"request (?:blocked|rejected)|error: the request could not be satisfied)|"
+    rb"window\.(?:_cf_chl_opt|gokuProps)\s*=|awswaf(?:integration)?\.gettoken\(", re.I
+)
+
+
+def blocked(code, meta, body):
+    if code in (202, 403, 405, 406):
+        return True
+    if code != 200 or body.startswith(b"%PDF-"):
+        return False
+    return bool(meta.get("cf-mitigated") == "challenge"
+                or meta.get("x-amzn-waf-action") in ("challenge", "captcha")
+                or CHALLENGE.search(body[:16384]) or INTERACTIVE.search(body[:16384]))
+
+
+def interactive(meta, body):
+    return ("WWW-Authenticate" in meta or meta.get("x-amzn-waf-action") == "captcha"
+            or INTERACTIVE.search(body[:16384]))
+
+
+def refusal(code, meta, body):
+    server = meta.get("Server", "").lower()
+    if meta.get("x-amzn-waf-action") in ("challenge", "captcha"):
+        reason = "AWS WAF"
+    elif b"errors.edgesuite.net" in body[:4096]:
+        reason = "Akamai"
+    elif server == "amazons3" and b"<title>403 Forbidden</title>" in body:
+        reason = "Amazon S3: 403 Forbidden"
+    else:
+        reason = {"cloudflare": "Cloudflare", "cloudfront": "CloudFront"}.get(server)
+    return f"HTTP {code}" + (f" ({reason})" if reason else "")
+
+
+def waseda_error(url, code, meta, body):
+    return (url == "https://www.waseda.jp/robots.txt" and code == 403
+            and meta.get("Server", "").lower() == "cloudflare"
+            and b"<title>Attention Required! | Cloudflare</title>" in body
+            and b' id="cf-error-details"' in body
+            and not ROBOTS_DIRECTIVE.search(body) and not interactive(meta, body))
 
 
 @dataclass
@@ -42,6 +90,7 @@ class Document:
     mime: str
     etag: str | None = None
     modified: str | None = None
+    transport: str = "curl"
 
 
 def normalized(text):
@@ -196,12 +245,14 @@ def response_headers(stream):
             return code, headers
 
 
-def cffi_request(url, headers, limit):
-    """Alternate HTTP/2 library for unavailable or incompatible local curl binaries."""
+def cffi_request(url, headers, limit, *, chrome=False):
+    """One bounded transfer. The caller owns redirects, pacing and robots policy."""
     try:
         from curl_cffi import Curl, CurlHttpVersion, CurlOpt
+        if chrome:
+            from curl_cffi.requests.impersonate import DEFAULT_CHROME
     except ImportError as exc:
-        raise ValueError("HTTP/2 curl unavailable; optional curl_cffi not installed") from exc
+        raise ValueError("curl_cffi not installed; alternate HTTP/2 transport unavailable") from exc
     head, body = BytesIO(), BytesIO()
 
     def write(chunk):
@@ -211,8 +262,14 @@ def cffi_request(url, headers, limit):
 
     with closing(Curl()) as client:
         client.setopt(CurlOpt.URL, url.encode())
-        client.setopt(CurlOpt.HTTP_VERSION, CurlHttpVersion.V2TLS)
-        client.setopt(CurlOpt.USERAGENT, AGENT.encode())
+        if chrome:
+            # The low-level API needs the resolved target, not the alias "chrome".
+            if client.impersonate(DEFAULT_CHROME):
+                raise ValueError("curl_cffi Chrome profile unavailable")
+            headers = {**headers, "X-Observatory": AGENT}
+        else:
+            client.setopt(CurlOpt.HTTP_VERSION, CurlHttpVersion.V2TLS)
+            client.setopt(CurlOpt.USERAGENT, AGENT.encode())
         client.setopt(CurlOpt.HTTPHEADER, [f"{k}: {v}".encode() for k, v in headers.items()])
         client.setopt(CurlOpt.ACCEPT_ENCODING, b"")
         client.setopt(CurlOpt.CONNECTTIMEOUT, 10)
@@ -255,40 +312,50 @@ class Origin:
     def __init__(self, robots_peer=None):
         self.lock = Lock()
         self.next_request = 0
-        self.rules = None
+        self.rules = []
+        self.delay = 2
+        self.chrome = False
+        self.chrome_documents = set()
+        self.reviewed_urls = set()
+        self.review_only = False
         self.stop = None
         self.robots_peer = robots_peer
 
     def check_backoff(self, code, meta):
         if code == 429 or "Retry-After" in meta:
             self.stop = "skipped after host backoff"
-            raise ValueError(f"server requested backoff: HTTP {code}")
+            retry = meta.get("Retry-After", "")
+            delay = f" (Retry-After: {retry}s)" if retry.isdecimal() else ""
+            raise ValueError(f"server requested backoff: HTTP {code}{delay}")
 
     def request(self, url, headers, limit, delay=2):
         if urlsplit(url).scheme != "https":
             raise ValueError("HTTPS required")
         headers = {"Accept": ACCEPT, "Accept-Language": "en-US,en;q=0.9", **headers}
+        if any("\n" in value or "\r" in value for value in headers.values()):
+            raise ValueError("invalid request header")
         time.sleep(max(0, self.next_request - time.monotonic()))
         try:
-            try:
-                code, meta, body = self.curl(url, headers, limit)
-            except (FileNotFoundError, NotImplementedError):
-                code, meta, body = cffi_request(url, headers, limit)
-                self.check_backoff(code, meta)
+            if self.chrome:
+                code, meta, body = cffi_request(url, headers, limit, chrome=True)
+            else:
+                try:
+                    code, meta, body = self.curl(url, headers, limit)
+                except (FileNotFoundError, NotImplementedError):
+                    code, meta, body = cffi_request(url, headers, limit)
+            self.check_backoff(code, meta)
             length = meta.get("Content-Length")
             if code == 200 and length and not meta.get("Content-Encoding") and len(body) != int(length):
                 raise ValueError("incomplete response")
             return code, meta, body
         finally:
-            self.next_request = time.monotonic() + delay
+            self.next_request = time.monotonic() + max(delay, self.delay)
 
     def curl(self, url, headers, limit):
         args = ["curl", "-q", "-sS", "--http2", "--compressed", "--max-time", "25",
                 "--connect-timeout", "10", "--max-filesize", str(limit), "--globoff",
                 "--proto", "=https", "--suppress-connect-headers", "-D", "-", "-A", AGENT]
         for key, value in headers.items():
-            if "\n" in value or "\r" in value:
-                raise ValueError("invalid request header")
             args.extend(["-H", f"{key}: {value}"])
         with subprocess.Popen([*args, "--", url], stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL) as process:
@@ -321,6 +388,7 @@ class Origin:
         headers = {"Accept": ROBOTS_ACCEPT}
         chain = []
         for _ in range(6):
+            reviewed_error = False
             if urlsplit(target).netloc != host and self.robots_peer:
                 # Both Emory sites use one S3 endpoint; serialize its requests too.
                 with self.robots_peer.lock:
@@ -329,8 +397,21 @@ class Origin:
                     status, meta, body = self.robots_peer.request(target, headers, 1024 * 1024)
             else:
                 status, meta, body = self.request(target, headers, 1024 * 1024)
+                if (target != reviewed and not self.chrome and blocked(status, meta, body)
+                        and not interactive(meta, body) and not ROBOTS_DIRECTIVE.search(body)):
+                    reviewed_error = (not chain and self.reviewed_urls
+                                      and waseda_error(target, status, meta, body))
+                    self.chrome = True
+                    status, meta, body = self.request(target, headers, 1024 * 1024)
             html = (meta.get("Content-Type", "").lower().startswith(("text/html", "application/xhtml+xml"))
                     or body.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"<"))
+            if ROBOTS_DIRECTIVE.search(body) and (status != 200 or target == reviewed):
+                raise ValueError(f"robots unavailable: HTTP {status} with directives")
+            if blocked(status, meta, body):
+                if reviewed_error and waseda_error(target, status, meta, body):
+                    self.review_only = True
+                    return Protego.parse("User-agent: *\nCrawl-delay: 5")
+                raise ValueError(f"robots unavailable: {refusal(status, meta, body)}")
             if target == reviewed:
                 if status == 200 and html and reviewed_missing(target, body):
                     return Protego.parse("")
@@ -353,38 +434,63 @@ class Origin:
                 return Protego.parse("")
             if status != 200 or (html and not mislabeled_robots(target, body)):
                 raise ValueError(f"robots unavailable: HTTP {status}")
-            return Protego.parse(body.decode("utf-8-sig", errors="replace"))
+            text = body.decode("utf-8-sig", errors="replace")
+            # Older Protego drops the last digit of bare seconds (3/60 becomes 3/6).
+            text = re.sub(r"(?im)^([ \t]*request-rate[ \t]*:[ \t]*\d+/\d+)(?=[\s#]|$)", r"\1s", text)
+            return Protego.parse(text)
         raise ValueError("too many robots redirects")
+
+    def load_rules(self, url):
+        self.stop = "robots unavailable"
+        policy = self.robots(url)
+        self.rules.append(policy)
+        self.delay = max(self.delay, policy.crawl_delay(AGENT) or 0)
+        rate = policy.request_rate(AGENT)
+        if rate and rate.requests:
+            self.delay = max(self.delay, rate.seconds / rate.requests)
+        if self.delay > 120:
+            raise ValueError("crawl delay exceeds collection window")
+        self.next_request = time.monotonic() + self.delay
+        self.stop = None
 
     def get(self, url, headers, page_url=None):
         with self.lock:
             if self.stop:
                 raise ValueError(self.stop)
-            first_request = self.rules is None
-            if first_request:
-                self.stop = "robots unavailable"
-                self.rules = self.robots(url)
-                self.stop = None
-            delay = max(2, self.rules.crawl_delay(AGENT) or 0)
-            rate = self.rules.request_rate(AGENT)
-            if rate and rate.requests:
-                delay = max(delay, rate.seconds / rate.requests)
-            if first_request:
-                self.next_request = time.monotonic() + delay
-            if (page_url and not self.rules.can_fetch(page_url, AGENT)) or not self.rules.can_fetch(url, AGENT):
-                raise ValueError("disallowed by robots.txt")
-            if delay > 120:
-                raise ValueError("crawl delay exceeds collection window")
-            return self.request(url, headers, MAX_BYTES, delay)
+            if not self.rules:
+                self.load_rules(url)
+            while True:
+                for path in (url, page_url):
+                    if path and self.review_only and path not in self.reviewed_urls:
+                        raise ValueError("outside reviewed robots exception")
+                    if path and not all(r.can_fetch(path, AGENT) for r in self.rules):
+                        raise ValueError("disallowed by robots.txt")
+                if self.chrome or url not in self.chrome_documents:
+                    code, meta, body = self.request(url, headers, MAX_BYTES, self.delay)
+                    if not blocked(code, meta, body):
+                        return code, meta, body
+                    if self.chrome or interactive(meta, body):
+                        raise ValueError(f"blocked document: {refusal(code, meta, body)}")
+                # A new transport must also check robots; neither policy can relax the other.
+                self.chrome = True
+                self.load_rules(url)
 
 
 class Collector:
     def __init__(self, sources):
         self.origins = {}
         emory = Origin()
-        for url in sources:
+        for url, refs in sources.items():
             host = urlsplit(url).netloc
-            self.origins[host] = Origin(emory if ROBOTS_SOFT_404.get(host) == EMORY_404 else None)
+            origin = self.origins.setdefault(host, Origin(
+                emory if ROBOTS_SOFT_404.get(host) == EMORY_404 else None))
+            for ref in refs:
+                if ref.get("document_transport") == "curl_cffi":
+                    origin.chrome_documents.add(url)
+                if ref.get("robots_review") == "waseda-cloudflare-403":
+                    origin.reviewed_urls.add(url)
+                    if ref.get("final_url"):
+                        origin.reviewed_urls.add(ref["final_url"])
         self.sources = sources
 
     def fetch(self, source, previous):
@@ -438,7 +544,8 @@ class Collector:
                 text = extract_json(raw, data["data_format"], data["expected_path"])
             else:
                 text = extract(raw, mime, meta.get_content_charset())
-            return Document(final_url, raw, text, mime, meta.get("ETag"), meta.get("Last-Modified"))
+            return Document(final_url, raw, text, mime, meta.get("ETag"), meta.get("Last-Modified"),
+                            "curl_cffi" if origin.chrome else "curl")
         raise ValueError("too many redirects")
 
 

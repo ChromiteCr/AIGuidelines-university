@@ -8,7 +8,16 @@ http://ai.policy.nestudy.cn, https://ai.policy.nestudy.cn {
 
 	root * /var/www/ai.policy.nestudy.cn/current
 	encode zstd gzip
-	file_server
+	handle_path /live/* {
+		root * /var/www/ai.policy.nestudy.cn/live
+		header Cache-Control "public, max-age=300, must-revalidate"
+		@missing not file
+		respond @missing "Not found" 404
+		file_server
+	}
+	handle {
+		file_server
+	}
 	handle_errors 404 {
 		rewrite * /404.html
 		file_server

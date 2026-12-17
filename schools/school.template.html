@@ -6,6 +6,7 @@ __CANONICAL__
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 
 <style>
+/* shared:start */
 /* ============================================================================
    TOKENS — same family as the home, atlas and guidelines pages. The rank ramp
    (--r3 … --r1, hatch for silence) is the atlas matrix's, so a provision reads
@@ -87,7 +88,7 @@ a{color:var(--seal-ink);text-underline-offset:2px}
   font-size:11px;padding:3px 10px;color:var(--ink-3);letter-spacing:.05em}
 .lang button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media (max-width:620px){ .bar a.nav{display:none} .switch select{max-width:150px} }
+@media (max-width:810px){ .bar a.nav{display:none} .switch select{max-width:min(150px,40vw)} }
 
 /* ---- masthead ----------------------------------------------------------- */
 .mast{border-bottom:1px solid var(--rule);
@@ -133,6 +134,8 @@ section{padding-top:clamp(36px,5vw,56px);scroll-margin-top:60px}
 .sec-head .en2{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;
   text-transform:uppercase;color:var(--ink-3)}
 .sec-sub{margin:0 0 18px;font-family:var(--sans);font-size:13.5px;color:var(--ink-2);max-width:64ch}
+/* shared:end */
+/*__TRACKING_CSS__*/
 
 /* pull quote */
 .pull{margin:0;padding:4px 0 4px 20px;border-left:3px solid var(--seal);max-width:44rem}
@@ -295,6 +298,7 @@ mark.flash{animation:flash 1.8s ease-out}
     <a class="nav" href="../atlas.html"><span lang="zh">政策图谱</span><span lang="en">Atlas</span></a>
     <a class="nav" href="../admissions.html"><span lang="zh">申请环节</span><span lang="en">Admissions</span></a>
     <a class="nav" href="../guidelines.html"><span lang="zh">学生规范</span><span lang="en">Guidelines</span></a>
+    <a class="nav" href="../changes.html"><span lang="zh">动态追踪</span><span lang="en">Changes</span></a>
     <span class="sp"></span>
     <label class="switch"><span class="sr">切换学校 / Switch university</span>
       <select id="switch">
@@ -347,5 +351,10 @@ mark.flash{animation:flash 1.8s ease-out}
     a.addEventListener("mouseenter", () => marks.forEach(el => el.classList.add("hot")));
     a.addEventListener("mouseleave", () => marks.forEach(el => el.classList.remove("hot")));
   });
+})();
+</script>
+<script>
+(() => {
+/*__TRACKING_JS__*/
 })();
 </script>

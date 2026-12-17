@@ -94,7 +94,8 @@ COUNTRY = {
 AMBIGUOUS = {"boston", "波士顿", "washington", "香港"}
 
 # Top-level names already taken by the site; no school alias may shadow them.
-RESERVED = {"index", "atlas", "guidelines", "admissions", "versions", "404", "cname", "home", "docs", "nojekyll"}
+RESERVED = {"index", "atlas", "guidelines", "admissions", "versions", "404", "cname", "home", "docs",
+            "nojekyll", "changes", "live", "tracker", "history"}
 
 _STRIP = re.compile(r"[\s\-_.,'’()·–—/]")
 

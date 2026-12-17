@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动态规则追踪 · Live Rule Tracking</title>
+<meta name="description" content="大学 AI 官方来源查询日期、规则快照与变更记录 · Official university AI policy observations and revision history">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&family=Spectral:wght@400;600;700&display=swap">
+<style>
+
+/* ============================================================================
+   TOKENS — same family as the home, atlas and guidelines pages. The rank ramp
+   (--r3 … --r1, hatch for silence) is the atlas matrix's, so a provision reads
+   the same colour here as in its cell there.
+   ========================================================================= */
+:root{
+  --paper:#E7E9EF; --surface:#FBFBFD; --surface-2:#F1F3F7; --surface-3:#E7EAF1;
+  --ink:#131A2B; --ink-2:#414B61; --ink-3:#79839A;
+  --rule:#D2D6E0; --rule-soft:#E3E6ED;
+  --seal:#8A2B34; --seal-ink:#8A2B34; --seal-wash:rgba(138,43,52,.08);
+  --mark:rgba(138,43,52,.10); --mark-edge:rgba(138,43,52,.55); --mark-hot:rgba(138,43,52,.26);
+  --r3:#1B2440; --r3-on:#EDEFF6;
+  --r2:#68738D; --r2-on:#FBFCFE;
+  --r1:#C2C8D6; --r1-on:#2B3348;
+  --r0-on:#8E97AC; --hatch:#C8CDD9;
+  --focus:#3C5BD6;
+  --display:"Spectral","Noto Serif SC",Georgia,serif;
+  --serif:"Spectral","Noto Serif SC",Georgia,serif;
+  --sans:"IBM Plex Sans","Noto Sans SC",-apple-system,BlinkMacSystemFont,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --pad:clamp(16px,5vw,44px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0B0F17; --surface:#141926; --surface-2:#1A2030; --surface-3:#212839;
+    --ink:#E5E9F2; --ink-2:#AEB7CA; --ink-3:#727C95;
+    --rule:#28303F; --rule-soft:#1E2532;
+    --seal:#DD8890; --seal-ink:#E9A3AA; --seal-wash:rgba(221,136,144,.12);
+    --mark:rgba(221,136,144,.15); --mark-edge:rgba(233,163,170,.6); --mark-hot:rgba(221,136,144,.34);
+    --r3:#CBD4E9; --r3-on:#111726;
+    --r2:#6D7994; --r2-on:#F4F6FB;
+    --r1:#333C51; --r1-on:#C2CADB;
+    --r0-on:#646E87; --hatch:#38425A;
+    --focus:#7D95F0;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0B0F17; --surface:#141926; --surface-2:#1A2030; --surface-3:#212839;
+  --ink:#E5E9F2; --ink-2:#AEB7CA; --ink-3:#727C95;
+  --rule:#28303F; --rule-soft:#1E2532;
+  --seal:#DD8890; --seal-ink:#E9A3AA; --seal-wash:rgba(221,136,144,.12);
+  --mark:rgba(221,136,144,.15); --mark-edge:rgba(233,163,170,.6); --mark-hot:rgba(221,136,144,.34);
+  --r3:#CBD4E9; --r3-on:#111726;
+  --r2:#6D7994; --r2-on:#F4F6FB;
+  --r1:#333C51; --r1-on:#C2CADB;
+  --r0-on:#646E87; --hatch:#38425A;
+  --focus:#7D95F0;
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);
+  font-size:16.5px;line-height:1.75;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:2px}
+button,select{font:inherit;color:inherit}
+a{color:var(--seal-ink);text-underline-offset:2px}
+
+:root:not([data-lang="en"]) [lang="en"],
+:root[data-lang="en"] [lang="zh"]{display:none !important}
+
+.wrap{max-width:980px;margin:0 auto;padding:0 var(--pad)}
+.eyebrow{font-family:var(--mono);font-size:10.5px;font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ---- top bar ------------------------------------------------------------ */
+.bar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--rule)}
+.bar .wrap{display:flex;align-items:center;gap:10px;height:48px}
+.bar a.home{font-family:var(--mono);font-size:13px;color:var(--ink-3);text-decoration:none;
+  padding:2px 8px;border:1px solid var(--rule);border-radius:2px;flex:none;line-height:1.4}
+.bar a.home:hover{color:var(--ink);border-color:var(--ink-3)}
+.bar a.nav{font-family:var(--sans);font-size:12.5px;color:var(--ink-2);text-decoration:none;
+  padding:3px 6px;border-radius:2px;white-space:nowrap}
+.bar a.nav:hover{color:var(--ink);background:var(--surface-2)}
+.bar .sp{flex:1}
+.switch select{font-family:var(--sans);font-size:12.5px;max-width:230px;padding:4px 8px;
+  background:var(--surface-2);border:1px solid var(--rule);border-radius:2px;color:var(--ink)}
+.lang{display:flex;border:1px solid var(--rule);border-radius:2px;overflow:hidden;flex:none}
+.lang button{background:var(--surface-2);border:none;cursor:pointer;font-family:var(--mono);
+  font-size:11px;padding:3px 10px;color:var(--ink-3);letter-spacing:.05em}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:810px){ .bar a.nav{display:none} .switch select{max-width:min(150px,40vw)} }
+
+/* ---- masthead ----------------------------------------------------------- */
+.mast{border-bottom:1px solid var(--rule);
+  background:linear-gradient(180deg,var(--surface) 0%,var(--paper) 100%)}
+.mast .wrap{padding-top:clamp(30px,6vw,60px);padding-bottom:clamp(26px,4vw,40px)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(38px,7vw,68px);
+  line-height:1.02;letter-spacing:-.02em;margin:12px 0 8px}
+.fullname{margin:0;font-family:var(--sans);font-size:clamp(14px,1.6vw,16.5px);color:var(--ink-2);
+  display:flex;gap:4px 14px;flex-wrap:wrap}
+.fullname .zh{color:var(--ink-3)}
+.fullname .ctry{align-self:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ink-3);
+  padding:0 7px;border:1px solid var(--rule);border-radius:2px;line-height:1.7}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
+.chip{font-family:var(--sans);font-size:12px;padding:3px 9px;border-radius:2px;
+  background:var(--surface);border:1px solid var(--rule);color:var(--ink-2);white-space:nowrap}
+.chip b{font-family:var(--mono);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+a.chip{text-decoration:none;color:var(--ink-2)}
+a.chip:hover{border-color:var(--ink-3);color:var(--ink)}
+.adm-chip b{font-family:var(--sans);font-weight:600}
+
+/* the school's row of the atlas matrix, one cell per provision */
+.strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;margin-top:22px;
+  background:var(--rule);border:1px solid var(--rule);border-radius:3px;overflow:hidden}
+.sc{display:flex;flex-direction:column;gap:3px;padding:8px 9px 9px;text-decoration:none;min-height:62px;
+  transition:filter .14s}
+.sc em{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;opacity:.78}
+.sc b{font-family:var(--sans);font-size:12px;font-weight:500;line-height:1.3}
+.sc[data-r="3"]{background:var(--r3);color:var(--r3-on)}
+.sc[data-r="2"]{background:var(--r2);color:var(--r2-on)}
+.sc[data-r="1"]{background:var(--r1);color:var(--r1-on)}
+.sc[data-r="0"]{background:repeating-linear-gradient(-45deg,var(--surface) 0 4px,var(--hatch) 4px 5px);color:var(--r0-on)}
+.sc[data-r="0"] b{font-weight:400}
+.sc:hover{filter:brightness(1.08) saturate(1.1)}
+@media (max-width:760px){ .strip{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:420px){ .strip{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.print-url{display:none}
+
+/* ---- sections ----------------------------------------------------------- */
+section{padding-top:clamp(36px,5vw,56px);scroll-margin-top:60px}
+.sec-head{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin-bottom:16px;
+  padding-bottom:9px;border-bottom:1px solid var(--rule)}
+.sec-head h2{font-family:var(--display);font-weight:600;font-size:clamp(20px,2.3vw,25px);margin:0}
+.sec-head .en2{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-3)}
+.sec-sub{margin:0 0 18px;font-family:var(--sans);font-size:13.5px;color:var(--ink-2);max-width:64ch}
+
+.tracking,.live-chip{--plus:#14653f;--minus:#a12a37;--migration:#8d5813}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) :is(.tracking,.live-chip){--plus:#83d4a5;--minus:#ffa9ae;--migration:#e6ba77}
+}
+:root[data-theme="dark"] :is(.tracking,.live-chip){--plus:#83d4a5;--minus:#ffa9ae;--migration:#e6ba77}
+.live-chip::before,.commit::before{content:"";display:inline-block;width:8px;height:8px;
+  border-radius:50%;background:var(--dot,var(--ink-3));margin-right:6px}
+.current{--dot:var(--plus)}
+.changed,.unreachable{--dot:var(--seal)}
+.partial,.migrated{--dot:var(--migration)}
+.tracking{font:13.5px/1.65 var(--sans);overflow-wrap:anywhere}
+.tracking h3{font:600 19px/1.4 var(--display);margin:28px 0 12px}
+.tracking .sec-head a{margin-left:auto}
+.tracking p{margin:10px 0}
+.tracking .sec-sub{max-width:76ch;margin-bottom:20px}
+.tracking .num,.stats,.check-log,.diff,.run-log{font:12px/1.65 var(--mono)}
+.metrics,.track-list,.matrix{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule);
+  border-radius:3px;overflow:hidden;grid-template-columns:minmax(0,1fr)}
+.metrics{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));margin:14px 0}
+.metric,.track-card,.matrix a,.commit{background:var(--surface);padding:14px 16px;min-width:0}
+.metric,.byline,.check-log,.run-log{color:var(--ink-2);font-size:12px}
+.metric b{display:block;font:500 17px/1.5 var(--mono);color:var(--ink)}
+.split,.filters,.track-row{display:flex;gap:5px 9px;align-items:center;flex-wrap:wrap}
+.split{font-size:11px;gap:0 7px}
+.tracking .notice{background:var(--seal-wash);border-left:3px solid var(--seal);padding:9px 12px;color:var(--seal-ink)}
+.filters{margin:12px 0}
+.tracking :is(button,select,input){border:1px solid var(--rule);border-radius:3px;color:var(--ink);
+  font:inherit;max-width:100%;background:var(--surface)}
+.tracking :is(select,input[type="search"]),.filters button{padding:5px 10px;font-size:12.5px}
+.tracking button,.tracking summary{cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.tracking summary,.tracking .official{color:var(--seal-ink);font-weight:500}
+.tracking .official{text-decoration:none}
+.tracking .official:hover,.tracking summary:hover{text-decoration:underline}
+.tracking details,.byline{margin-top:5px;font-size:12.5px}
+.byline{display:block}
+.badge,.stats{display:inline-block;white-space:nowrap}
+.badge{background:var(--surface-2);padding:1px 6px;border:1px solid var(--rule);border-radius:2px;font-size:11px}
+.badge:is(.changed,.review,.failed,.unreachable){color:var(--seal-ink);background:var(--seal-wash)}
+.badge:is(.migrated,.partial,.incomparable){color:var(--migration)}
+.badge.current,.badge.unchanged,.add{color:var(--plus)}
+.del{color:var(--minus)}
+.check-log,.run-log{list-style:none;margin:6px 0;padding:0;max-height:16rem;overflow:auto}
+.check-log li,.run-log li{padding:4px 0;border-bottom:1px solid var(--rule-soft)}
+.explorer{display:grid;grid-template-columns:minmax(240px,34%) minmax(0,1fr);gap:14px;align-items:start}
+.rail,.diff,.snapshot{max-height:36rem;overflow:auto}
+.rail{padding-left:17px;background:linear-gradient(var(--ink-3),var(--ink-3)) 6px 0/1px 100% no-repeat}
+.rail .commit{display:block;position:relative;text-align:left;width:100%;padding:11px;margin-bottom:7px}
+.commit::before{position:absolute;left:-18px;top:19px;border:2px solid var(--paper);box-sizing:content-box}
+.commit.changed{--dot:var(--plus)}
+.rail .commit[aria-pressed="true"]{box-shadow:inset 3px 0 var(--seal);border-color:var(--seal)}
+.tracking button:not([aria-pressed="true"]):hover,.matrix a:hover{background:var(--surface-2)}
+.tracking button[aria-pressed="true"]:hover{border-color:var(--ink-3)}
+.explorer .track-card{border:1px solid var(--rule);border-radius:3px}
+.compare label{display:block;margin:6px 0}
+.compare select{width:100%;font:12px var(--mono)}
+.diff,.snapshot{background:var(--surface-2);border-radius:2px;margin:8px 0;white-space:pre-wrap}
+.snapshot{font:15px/1.7 var(--serif);padding:14px}
+.hunk{background:var(--rule);padding:4px 8px;color:var(--ink-2)}
+.diff-line{display:grid;grid-template-columns:4.8ch 4.8ch 2ch minmax(0,1fr);gap:4px;padding:2px 4px}
+.diff-line span:not(:last-child){text-align:right;user-select:none}
+.diff-line.add,.preview .add{background:rgba(42,158,95,.12)}
+.diff-line.del,.preview .del{background:rgba(196,51,66,.11)}
+@media(max-width:760px){
+  .explorer{grid-template-columns:minmax(0,1fr)}
+  .explorer .rail{max-height:17rem}
+  .filters{gap:5px}
+  .tracking .track-card,.metric{padding:10px}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metric b{font-size:14px}
+  .diff{font-size:11px}
+  .diff-line{gap:2px}
+}
+@media print{
+  .tracking{color:#111}
+  .tracking .filters,.tracking details,#live-explorer,.live-chip,.tracking .sec-head a{display:none!important}
+  .metric,.matrix a{break-inside:avoid}
+}
+
+.bar nav{display:flex;overflow:auto}
+.bar nav a.nav{display:block}
+.mast p{max-width:72ch;color:var(--ink-2)}
+.mast h1{font-size:clamp(30px,6vw,54px)}
+.tracking .search{width:100%;font-size:16px}
+.tracking .rail{max-height:none}
+.tracking .rail .commit{padding:14px}
+.tracking .preview{margin:6px 0;background:var(--surface-2);font:12px/1.6 var(--mono);white-space:pre-wrap}
+.tracking .preview span{display:block;padding:2px 8px}
+.tracking .school-links{margin:6px 0;font-size:12px}
+.tracking .more{display:block;margin:12px auto;padding:6px 16px}
+.matrix{grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));margin:14px 0 50px}
+.matrix a{text-decoration:none;color:inherit}
+.matrix strong{font:600 18px/1.3 var(--display)}
+.matrix .badge{margin-left:auto}
+.matrix .byline{margin-top:3px}
+@media print{.bar,.tracking .search,.tracking .more{display:none}.rail .commit{break-inside:avoid}}
+</style>
+<div class="bar"><div class="wrap">
+  <a class="home" href="./"><span lang="zh">主页</span><span lang="en">Home</span></a>
+  <nav>
+    <a class="nav" href="atlas.html"><span lang="zh">政策图谱</span><span lang="en">Atlas</span></a>
+    <a class="nav" href="admissions.html"><span lang="zh">申请环节</span><span lang="en">Admissions</span></a>
+    <a class="nav" href="guidelines.html"><span lang="zh">学生规范</span><span lang="en">Guidelines</span></a>
+    <a class="nav" href="versions.html"><span lang="zh">版本</span><span lang="en">Versions</span></a>
+  </nav>
+  <span class="sp"></span>
+  <div class="lang" role="group" aria-label="语言 / Language">
+    <button id="b-zh" aria-pressed="true">中文</button>
+    <button id="b-en" aria-pressed="false">EN</button>
+  </div>
+</div></div>
+<header class="mast tracking"><div class="wrap">
+  <span class="eyebrow">University AI Guidelines Observatory · UTC</span>
+  <h1><span lang="zh">动态规则追踪</span><span lang="en">Live Rule Tracking</span></h1>
+  <p lang="zh">按官方来源记录每次查询，保留历史文本。文本变化不等于政策修订，查询日期也不是生效日期。共享申请平台单独标注，同一网址全站仅计一次。图谱仍以经审计的 A5b 基线为准。</p>
+  <p lang="en">Each official source has a check log and archived texts. Text changes may not be policy revisions; check dates are not effective dates. Shared platforms are labelled separately. Global counts include each URL once. The atlas retains its audited A5b baseline.</p>
+  <div id="status" role="status">
+    <span lang="zh">动态记录尚未加载。可在主页查阅已核验的研究资料。</span>
+    <span lang="en">Live records are not loaded. Audited research is available from the home page.</span>
+  </div>
+</div></header>
+<main class="wrap tracking" id="dashboard" hidden>
+  <section id="log">
+    <div class="sec-head">
+      <h2><span lang="zh">全站版本记录</span><span lang="en">Revision log</span></h2>
+      <a href="#matrix"><span lang="zh">各校状态 ↓</span><span lang="en">University status ↓</span></a>
+    </div>
+    <label><span lang="zh">按学校、网址或来源搜索（同时筛选下方学校）</span><span lang="en">Search schools, URLs or sources (also filters universities below)</span>
+      <input class="search" id="query" type="search">
+    </label>
+    <div class="filters" id="log-filters"></div>
+    <p id="log-count" class="byline" role="status"></p>
+    <div class="rail" id="commits"></div>
+  </section>
+  <section id="matrix">
+    <div class="sec-head">
+      <h2><span lang="zh">各校实时状态</span><span lang="en">University status</span></h2>
+      <a href="#log"><span lang="zh">返回搜索 ↑</span><span lang="en">Back to search ↑</span></a>
+    </div>
+    <div class="filters" id="status-filters"></div>
+    <div class="filters" id="sort"></div>
+    <div class="matrix" id="universities"></div>
+  </section>
+</main>
+<script>
+(() => {
+// Shared, dependency-free views. All archive content goes through text nodes.
+const byId = id => document.getElementById(id);
+const day = value => value ? value.slice(0, 10) : "—";
+const utc = value => value ? value.slice(0, 19).replace("T", " ") + " UTC" : "—";
+const areas = {campus: ["校内", "Campus"], admissions: ["申请", "Admissions"], platform: ["共享平台", "Platform"]};
+const kinds = {initial: ["基线", "Initial"], changed: ["文本更新", "Changed"], migrated: ["来源迁移", "Migrated"]};
+const statuses = {changed: ["有更新", "Updated"], current: ["最新", "Current"],
+                  partial: ["部分受限", "Partial"], unreachable: ["暂不可达", "Unreachable"]};
+
+async function readLive(path) {
+  if (location.protocol === "file:") throw new Error("Offline");
+  const response = await fetch(path);
+  if (!response.ok) throw new Error("Unavailable");
+  const data = await response.json();
+  if (data.schema_version !== "b1a.1") throw new Error("Unsupported archive");
+  return data;
+}
+
+function el(tag, cls, ...content) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  node.append(...content);
+  return node;
+}
+
+function bi(zh, en) {
+  const a = el("span", "", zh), b = el("span", "", en);
+  a.lang = "zh";
+  b.lang = "en";
+  const fragment = document.createDocumentFragment();
+  fragment.append(a, b);
+  return fragment;
+}
+
+function official(record) {
+  const link = el("a", "official", record.title || record.url, " ↗");
+  const url = record.final_url || record.url;
+  if (/^https?:\/\//i.test(url)) link.href = url;
+  link.rel = "noopener noreferrer";
+  link.target = "_blank";
+  return link;
+}
+
+function metric(zh, en, value, detail = "") {
+  return el("div", "metric", bi(zh, en), el("b", "", value), detail);
+}
+
+function badge(value, label) {
+  return el("span", "badge " + value, bi(...label));
+}
+
+function stats({added, removed}) {
+  return el("span", "stats", el("span", "add", "+" + added), " ", el("span", "del", "−" + removed));
+}
+
+function filters(host, choices, select) {
+  const buttons = [];
+  for (const [key, label] of Object.entries(choices)) {
+    const button = el("button", "", bi(...label));
+    button.setAttribute("aria-pressed", String(!buttons.length));
+    button.onclick = () => {
+      for (const b of buttons) b.setAttribute("aria-pressed", String(button === b));
+      select(key);
+    };
+    host.append(button);
+    buttons.push(button);
+  }
+}
+
+function disclosure(zh, en, body) {
+  return el("details", "", el("summary", "", bi(zh, en)), body);
+}
+
+function commitLabel(c) {
+  return el("span", "track-row", badge(c.kind, kinds[c.kind]), el("b", "num", "#" + c.short_sha),
+            badge(c.area, areas[c.area]), stats(c.stats));
+}
+
+function language(lang, save) {
+  document.documentElement.dataset.lang = lang;
+  for (const code of ["zh", "en"]) byId("b-" + code).setAttribute("aria-pressed", String(lang === code));
+  if (save) { try { localStorage.setItem("guidelines-lang", lang); } catch {} }
+}
+let saved;
+try { saved = localStorage.getItem("guidelines-lang"); } catch {}
+language(saved === "en" ? "en" : "zh");
+byId("b-zh").onclick = () => language("zh", true);
+byId("b-en").onclick = () => language("en", true);
+
+function overview(data) {
+  const run = data.latest_run;
+  const runs = el("ol", "run-log");
+  for (const r of data.recent_runs) {
+    runs.append(el("li", "", `#${r.id} · ${utc(r.finished)} · ${r.ok}/${r.expected} `,
+      bi(`可达 · ${r.failed} 失败 · ${r.changed} 更新 · ${r.incomparable} 迁移`,
+         `reachable · ${r.failed} failed · ${r.changed} changed · ${r.incomparable} migrated`)));
+  }
+  byId("status").replaceChildren(
+    el("div", "num", bi("最近查询结束 ", "Last check completed "), utc(run.finished)),
+    el("div", "metrics", metric("监测学校", "Universities", String(run.total_schools)),
+       metric("来源可达性", "Reachable sources", `${run.ok} / ${run.expected}`),
+       metric("已存档版本", "Archived revisions", String(data.total_commits)),
+       metric("累计文本变更", "Text changes", String(data.total_changes))),
+    disclosure("最近检查批次", "Recent runs", runs));
+}
+
+function universityLink(school, ...content) {
+  const link = el("a", "", ...content);
+  link.href = `${encodeURIComponent(school.slug)}/#tracking`;
+  return link;
+}
+
+function entry(c) {
+  const badges = el("div", "school-links track-row");
+  for (const s of c.schools) {
+    const link = universityLink(s, s.short);
+    link.className = "badge";
+    badges.append(link);
+  }
+  const preview = el("div", "preview");
+  for (const line of c.excerpt_diff) {
+    preview.append(el("span", line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : "", line));
+  }
+  if (!c.excerpt_diff.length) preview.append(bi("正文相同。", "Identical text."));
+  const item = el("article", "commit " + c.kind, commitLabel(c),
+    el("div", "byline", utc(c.observed), " · ", c.publisher || ""), official(c));
+  if (c.platform) item.append(el("div", "byline", c.platform, " · ",
+    bi("共享规则，不代表各校独立发布的政策。", "Shared rules, not independently issued by each university.")));
+  item.append(badges, disclosure(c.kind === "initial" ? "预览基线" : "预览差异",
+    c.kind === "initial" ? "Preview baseline" : "Preview diff", preview));
+  return item;
+}
+
+function university(s) {
+  return universityLink(s,
+    el("span", "track-row", el("span", "num", "#" + String(s.num).padStart(2, "0")),
+       el("strong", "", s.short), badge(s.status, statuses[s.status])),
+    el("span", "byline", s.zh), el("span", "byline", bi("最近查询 ", "Checked "), day(s.last_checked)),
+    el("span", "byline", `${s.ok_sources}/${s.total_sources} `, bi("可达", "reachable"),
+       ` · ${s.revision_count} `, bi("个版本", "revisions")));
+}
+
+function dashboard(data, log) {
+  overview(data);
+  let category = "all", status = "all", order = "num";
+  const query = byId("query");
+  const names = new Map(data.schools.map(s => [s.id, [s.id, s.short, s.zh, s.slug, s.en].join(" ").toLowerCase()]));
+  const sort = {
+    num: (a, b) => a.num - b.num,
+    last_checked: (a, b) => (b.last_checked || "").localeCompare(a.last_checked || ""),
+    last_changed: (a, b) => (b.last_changed || "").localeCompare(a.last_changed || ""),
+    revision_count: (a, b) => b.revision_count - a.revision_count,
+    reachable: (a, b) => b.ok_sources / (b.total_sources || 1) - a.ok_sources / (a.total_sources || 1)
+  };
+  function render() {
+    const q = query.value.trim().toLowerCase();
+    const matches = s => names.get(s.id)?.includes(q);
+    const relevant = new Set();
+    const commits = log.commits.filter(c => {
+      const source = [c.url, c.final_url, c.title, c.publisher, c.platform].join(" ").toLowerCase().includes(q);
+      if (source) for (const s of c.schools) relevant.add(s.id);
+      return (source || c.schools.some(matches)) &&
+        (category === "all" || c.area === category || c.kind === category);
+    });
+    byId("log-count").replaceChildren(bi(
+      `共 ${log.total_commits} 个版本 · 最近 ${log.commits.length} 个中匹配 ${commits.length} 个`,
+      `${commits.length} matches among the latest ${log.commits.length} of ${log.total_commits} revisions`));
+    const list = byId("commits");
+    list.replaceChildren();
+    let offset = 0;
+    function more() {
+      for (const c of commits.slice(offset, offset + 20)) list.append(entry(c));
+      offset += 20;
+      if (offset < commits.length) {
+        const button = el("button", "more", bi("显示更多 ↓", "Show more ↓"));
+        button.onclick = () => { button.remove(); more(); };
+        list.append(button);
+      }
+    }
+    more();
+    const schools = data.schools.filter(s => (status === "all" || s.status === status) &&
+      (matches(s) || relevant.has(s.id))).sort(sort[order]);
+    const matrix = byId("universities");
+    matrix.replaceChildren(...schools.map(university));
+    if (!schools.length) matrix.append(bi("无匹配学校。", "No matching university."));
+  }
+  filters(byId("log-filters"), {all: ["全部", "All"], changed: ["仅规则变更", "Changes only"], ...areas},
+    key => { category = key; render(); });
+  filters(byId("status-filters"), {all: ["全部", "All"], ...statuses}, key => { status = key; render(); });
+  filters(byId("sort"), {num: ["按编号", "By number"], last_checked: ["最近查询", "Last checked"],
+    last_changed: ["最近变更", "Last change"], revision_count: ["版本最多", "Most revisions"],
+    reachable: ["可达率最高", "Most reachable"]}, key => { order = key; render(); });
+  query.oninput = render;
+  render();
+  byId("dashboard").hidden = false;
+}
+
+Promise.all([readLive("live/summary.json"), readLive("live/timeline.json")])
+  .then(([summary, log]) => dashboard(summary, log))
+  .catch(() => byId("status").replaceChildren(bi(
+    "暂时无法读取动态记录，请访问已发布的网站或稍后重试。主页仍提供已核验的静态研究。",
+    "Live records are unavailable. Visit the published site or try again later. Audited research remains on the home page.")));
+
+})();
+</script>

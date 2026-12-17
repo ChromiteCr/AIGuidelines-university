@@ -1,28 +1,58 @@
-# B1：官方来源观测
+# B1a：官方来源观测与动态追踪
 
 后台每周检查登记的公开来源。**观测到网页变动不等于确认校规修订。** 采集器不调用模型、不改写 `univ/`、图谱或站点。当前公开结论仍以页面列出的采集范围和时间为准。
 
 ## 清单与离线测试
 
-在仓库根目录使用 Python 3.12 或更新版本：
+在仓库根目录使用 Python 3.12 或更新版本。采集优先使用支持 HTTP/2 和压缩解码的 `curl`（用 `curl -V` 核对）：
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r monitor/requirements.txt
 .venv/bin/python -m unittest discover -s monitor
 .venv/bin/python monitor/sources.py > monitor/sources.json
+.venv/bin/python monitor/publish.py --build-meta monitor/school_meta.json
 ```
 
 原 30 校从 `univ/` 的来源字段读取（如有 `univ/full/` 完整稿则优先读取），不把正文中的链接当成政策来源。补充学校和招生资料以 `expansion/academic-index.json`、`admissions/application-index.json` 的来源数组为准。平台来源单列。同一 URL 只检查一次，每次观测都存当时的全部来源关系。清单变动时核对新增域名、跳转目标及适用范围后再部署；不要自动收录任意链接。
+
+`overrides.json` 是人工复核的增量清单，编号对应 B1 首轮 `checks.id`。`overrides` 按原网址登记已验证的 HTTPS 迁址、最终地址或公开数据路径；`retired` 记录停止访问的原因（包括待核实使用条款的 NUS 图书馆）；`additions` 补充逐项核验的来源，必填发布单位、适用范围、来源性质和收录理由。编译时保留 `original_url`、`migration_note` 等溯源信息，不改原研究材料。B1a 清单从 224 个网址停用 4 个、新增 38 个，共 258 个，校内与申请分别要求覆盖 `01`–`52`。
+
+清单覆盖、当次可达、存在适用的 AI 规则是三件事。单校页面标出每个来源的适用范围。例如早稻田大学英文学专业的禁用规定只适用于指定论文与报告；UC Education Abroad Program 的早稻田申请流程仅适用于 UC 交换生，不说明该校学位申请的 AI 要求。Common App 的学校专页与 QuestBridge 的分校申请要求按具体申请渠道登记，不当作校方普遍适用的规则。学校级可达数不能代替逐网址的检查结果。
+
+## 采集与提取
+
+- `curl -q --http2 --compressed` 使用默认 TLS 校验，允许协商 HTTP/1.1。明确标识 `AISchoolObservatory`，发送内容类型和语言偏好；不自动跟随跳转，仅按来源检查 HTTPS 同主机或已登记的最终主机。连接限时 10 秒，每次请求限时 25 秒，解压后正文最多 16 MiB。每批最多 3 个工作线程，同主机串行，间隔至少 2 秒；遵守更长的 `Crawl-delay` 和 `Request-rate`，超过 120 秒则停止访问。HTTP 429 或任何 `Retry-After` 会停止本批该主机后续访问，跳过的来源不记作已收到同样的 HTTP 状态。
+- 仅在本机 `curl` 不存在或缺少所需功能且没有 HTTP 响应时，按需加载 `curl_cffi`，沿用同一采集身份、TLS 校验、大小和时间限制。不因拒绝、验证页或限流切换客户端。Blogger 的 `www.google.com/sorry/` 是验证入口，不是文章迁址，不跟随也不记录其临时参数。
+- `Protego` 按主机检查 `robots.txt`，发送 `Accept: text/plain, */*;q=0.1`；常规 404/410 视为文件缺失。Tisch 的确切 `/robots.txt` 把纯文本标成 HTML，只有指令格式通过验证才交给 `Protego`，照常执行禁止项。`fetch.ROBOTS_SOFT_404` 只认可两个 Emory 主机到指定 S3 错误页和 Georgia Tech 招生网站到 `/404page` 的核验跳转链，须再次确认 HTML 为 404 而非拒绝或验证页。其他跨主机跳转或 HTML 不放行。Vanderbilt 的 HTTP 200 内嵌 403、早稻田主站的 HTTP 403、JHU 未登记的跨站跳转均不视为许可。
+- `b1a.1` 保留导航容器内的标签页正文，对比 `main`、布局区、`body` 与完整文档，兼顾标题单独成栏和正文落在 `body` 外的页面。仅 Common App 欺诈政策与 UChicago 两个申请页面采用登记的同源 HTTPS `data_url`，人读页面与数据路径都须通过 robots 检查。按 `expected_path` 和 `data_format` 限定 Gatsby 的页面记录，不索引站点集合。原件保存 JSON，`final_url` 仍指向人读页面。PDF 由独立的 `pypdf` 子进程提取，限时 45 秒。不模拟登录、不执行页面脚本。
 
 ## 部署与运行
 
 - 公开站：将 `tools/check_site.py` 检查通过的 `docs/` HTML 按原目录放入 `/var/www/ai.policy.nestudy.cn/` 的新版本子目录。在同一文件系统原子切换 `current` 符号链接，保留前一版以便回退。只部署 HTML，不要将仓库根目录、数据库或依赖设为站点根目录。
 - Caddy：`ai.policy.nestudy.cn.caddy` 放入已被主配置引入的 `/etc/caddy/sites/`。先验证完整配置，再平滑加载。公网 HTTP 跳 HTTPS；本机可用 `curl --resolve ai.policy.nestudy.cn:80:127.0.0.1 http://ai.policy.nestudy.cn/` 核对源站。保留 404 状态和学校别名路由。`docs/CNAME` 留给 Pages。
-- 采集：将 `monitor.py`、`fetch.py` 和核对过的 `sources.json` 安装到 `/opt/aischool/`。将 `python3 -m pip install --only-binary=:all: --no-compile --target monitor/lib -r monitor/requirements.txt` 在空目标目录生成的纯 Python 依赖部署到 `/opt/aischool/lib/`。程序与依赖由管理员持有，服务只能读取。
+- 采集与发布：将 `monitor.py`、`fetch.py`、`publish.py` 和核对过的 `sources.json`、`school_meta.json` 安装到 `/opt/aischool/`。依赖按下方步骤单独准备。程序、配置、依赖和所在目录须由管理员持有，采集用户只能读取。先按下方「服务接入」准备发布目录并核实授权。
 - 调度：将同目录 `.service`、`.timer` 安装到 `/etc/systemd/system/`，用 `systemd-analyze verify` 验证后执行 `systemctl daemon-reload`、`systemctl enable --now aischool-monitor.timer`。每周起点加随机延迟以错峰，错过的计划会补跑。`systemctl start --no-block aischool-monitor.service` 可手动建立首轮基线。不另启 cron 或并发采集。
 
-使用明确的 `AISchoolObservatory` 身份；并发上限 3，同主机串行，至少间隔 2 秒并遵守更长的抓取间隔。遵守 robots 规则，遇到服务器限流会暂停该主机本批后续访问。仅跟随 HTTPS 同主机或清单中已记录的最终主机。来源文件上限 16 MiB；不模拟登录或执行页面脚本。动态加载、扫描件、重定向、访问受阻和网络故障可能造成覆盖缺口。
+### Linux x86_64 离线依赖（CPython 3.12）
+
+`requirements.txt` 包含可选后备库 `curl-cffi` 及配套的 `cffi`、`pycparser`、`certifi`。其中有原生扩展，不能复制 macOS 的环境。在联网构建机下载目标平台 wheel：
+
+```sh
+.venv/bin/python -m pip download --only-binary=:all: --platform manylinux_2_17_x86_64 \
+  --platform manylinux2014_x86_64 --implementation cp --python-version 3.12 --abi cp312 \
+  -r monitor/requirements.txt -d .venv/linux-wheels
+```
+
+核验并将 wheel 和清单带到同架构的 Linux 构建环境，在空目录离线安装，使用该环境的 Python 3.12：
+
+```sh
+.venv/bin/python -m pip install --no-index --find-links .venv/linux-wheels --only-binary=:all: \
+  --no-compile --target monitor/lib -r monitor/requirements.txt
+PYTHONPATH=monitor/lib python3 -BS -c 'import bs4, protego, pypdf, curl_cffi'
+```
+
+将验证过的 `monitor/lib/` 作为完整版本部署到 `/opt/aischool/lib/`，保留 wheel 自带的动态库和目录结构。服务通过 `PYTHONPATH` 加载，不使用系统包管理器，也不往系统 Python 安装依赖。
 
 ## 私有查询与历史引用
 
@@ -41,12 +71,48 @@ sudo env PYTHONPATH=/opt/aischool/lib python3 -BS /opt/aischool/monitor.py histo
 | `not_modified` / `unchanged` | HTTP 条件请求返回 304，或原件和正文均相同 |
 | `markup_only` | 原件变化，提取正文相同 |
 | `review` | 同一最终 URL、同一解析口径下正文不同，等待人工核对 |
-| `incomparable` | 最终 URL 或解析器版本发生变化，需重新核对来源或口径 |
+| `incomparable` | 最终 URL 变化，或解析器升级且正文发生变化；仅升级解析器而正文与最终 URL 相同，不生成迁移版本 |
 | `failed` | 未取得可比较版本，不能推断规则被删除；保留上次成功版本 |
 
 `checks.id` 标识观测，`previous` 指向同来源前一条成功观测，`observed` 是 UTC 观测时间。`refs` 中的来源日期是登记材料中的描述，`modified` 是 HTTP 元数据，**两者都不自动作为生效日**。`raw_sha` 和 `text_sha` 分别指向 `objects` 中按 SHA-256 去重、zlib 压缩的原件与 UTF-8 正文。回到曾经出现的文本也会产生新的观测记录。改变提取口径时同步更新 `fetch.PARSER`。
 
-展示历史变化时，用两个观测编号取回前后版本，对照原件核实措辞、发布单位、适用范围与申请季。只发布必要的短引文、官方 URL、观测时间和版本标识；生效日未明示时标为未知。不要对外开放整库、原始 HTML/PDF 或私有查询接口。
+展示历史变化时，用两个观测编号取回前后版本，对照原件核实措辞、发布单位、适用范围与申请季。研究结论只引用必要的短引文；生效日未明示时标为未知。不要对外开放整库、原始 HTML/PDF 或私有查询接口。
+
+## 动态追踪与本地预览
+
+在仓库根目录运行，`--db` 指向站点目录以外的本地归档。HTML 与 JSON 可独立更新；缺少 JSON 或直接打开本地 HTML 时仍可阅读静态研究。
+
+```sh
+python3 tools/build_schools.py
+python3 tools/build_changes.py
+python3 tools/build_home.py
+python3 tools/check_site.py
+python3 monitor/publish.py --build-meta monitor/school_meta.json
+python3 monitor/publish.py --db monitor/history.sqlite3 --out docs/live
+python3 tools/serve.py
+```
+
+`publish.py` 只用标准库，以 `mode=ro` 读取已完成批次，校验正文 SHA-256，按文件原子替换，最后写 `summary.json`。默认从研究库生成元数据；服务器只需脚本与 `--meta` 指定的 `school_meta.json`，学校、申请渠道或采集日期变化后需重新生成。`docs/live/` 和部署输入不入 Git。**导出包含历史正文，不只是引文。** 上线前逐来源核实再发布许可、内容范围与错误信息是否适合公开；未获许可的材料保留在私有归档。
+
+`b1a.1` 接口（时间均为 UTC，观测日不是生效日）：
+
+- `summary.json`：最近 20 批、各校与平台状态、去重后的全站版本数和文本更新数。校内、申请的批次覆盖数按有明确学校关联的成功引用统计。单校可达性分校内、申请、共享平台三类，网址不重复；已退出清单的来源保留历史、不计当前可达性。本批有文本变化时优先标为「有更新」，仍显示实际可达数。共享平台只说明申请路径，不是校方独立规定；UC 按索引、UCAS 按英国学校、Common App 按 `COMMON_APP_CONTEXT` 明列的渠道关联。Georgetown 的核验依据是校方独立表单，未核验另一渠道的签名页，故不自动关联 Common App。
+- `timeline.json`：最近 500 个版本与简短差异预览。`initial` 是基线；`changed` 是待核验的正文变化；`migrated` 对应 `incomparable`，单独列出。平台只计一次。
+- `schools/<slug>.json`、`schools/platforms.json`：各来源最近 52 次检查、全部版本及行号差异。`commit_id` 由首次观测编号标识，`parent_commit_id` 指向前一版本；`snapshots[text_sha]` 存完整正文，回退复用对象。失败不覆盖最后成功版本。当前正文预览超过 300 KiB 时截断并标注，不影响历史全文。自动观测不改写人工复核的 A5b 编码。
+
+### 服务接入（部署时）
+
+`/live/*` 从独立于 `current` 的 `/var/www/ai.policy.nestudy.cn/live/` 提供，缓存 300 秒。启动服务前创建专用输出目录和 `schools/` 子目录，均由 `root:root` 持有，权限 `0755`，Caddy 只读。`aischool-monitor.service` 中：
+
+```ini
+[Service]
+ReadWritePaths=/var/www/ai.policy.nestudy.cn/live
+ExecStartPost=+/usr/bin/python3 -BS /opt/aischool/publish.py --db /var/lib/aischool/history.sqlite3 --meta /opt/aischool/school_meta.json --out /var/www/ai.policy.nestudy.cn/live
+```
+
+`ExecStart` 以 `DynamicUser=yes` 的非特权用户运行，`ProtectSystem=strict` 下持久写入仅限 `StateDirectory=aischool` 提供的 `/var/lib/aischool/`（`0700`）。`ReadWritePaths` 允许挂载为可写，不赋予文件权限；上述属主与权限使采集用户仍不能写 `live`。
+
+仅当采集成功退出后才执行 `ExecStartPost`。`+` 只让该命令以完整特权运行，可读取动态用户的私有归档；它不是只读沙箱，须确保发布脚本、依赖、元数据与输出目录不可由采集用户修改。`publish.py` 用 SQLite `mode=ro` 只读事务取已完成批次，在 `live` 内逐文件原子发布 `0644` JSON，不复制原始文件或数据库。已停用且从未有有效快照的网址不再展示；有历史版本的继续保留。若整批采集失败则不自动发布，保留原有 JSON。部署前验证完整 Caddy 与 systemd 配置，核对 `/live/summary.json`、不存在的 JSON 返回 404、学校别名仍可跳转。
 
 ## 持久化与回退
 

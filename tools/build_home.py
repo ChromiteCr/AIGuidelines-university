@@ -2,7 +2,7 @@
 """home/home.html -> docs/index.html
 
 The site's front door. It carries no policy content of its own, only the
-headline figures, the three doors and the school index, but those figures are
+headline figures, three doors, live tracker and school index. The figures are
 hand-written like the guidelines' are — so they go through the same check: each
 is registered as the literal phrase it must appear as, filled in from
 data/policies.json and the admissions index.
@@ -109,6 +109,8 @@ def main():
         raise SystemExit("home.html 缺少 <!--__SCHOOLS__--> 标记")
     if "<!--__ADM_BAR__-->" not in src:
         raise SystemExit("home.html 缺少 <!--__ADM_BAR__--> 标记")
+    if 'href="changes.html"' not in src:
+        raise SystemExit("home.html 缺少动态追踪入口")
     src = (src.replace("<!--__SCHOOLS__-->", school_index())
               .replace("<!--__ADM_BAR__-->", admissions_bar())
               .replace("<!--__VERSION__-->", html.escape(version_log()[0]["v"])))

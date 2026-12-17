@@ -46,6 +46,15 @@ FULL = ROOT / "univ" / "full"      # complete text, where the research copy was 
 
 E = html.escape
 
+
+def with_tracking(template, *scripts):
+    """Inline shared assets so releases still consist solely of HTML."""
+    css = (TPL.parent / "tracking.css").read_text(encoding="utf-8")
+    js = "\n".join((TPL.parent / name).read_text(encoding="utf-8")
+                   for name in ("tracking.js", *scripts))
+    return template.replace("/*__TRACKING_CSS__*/", css).replace("/*__TRACKING_JS__*/", js)
+
+
 EN_QUESTION = {
     "default_rule": "When an assignment says nothing about AI, what applies?",
     "instructor_override": "Does an instructor's rule take precedence over the institution's?",
@@ -318,6 +327,7 @@ def school_page(s, ctx):
     <span class="chip" title="{E(scope["hint"])}">{bi(f"来源层级 · <b>{E(scope['zh'])}</b>", f"Source level · <b>{E(scope['en'])}</b>")}</span>
     <span class="chip">{bi(f"<b>{covered}</b> / 12 项有明文规定", f"<b>{covered}</b> of 12 provisions addressed")}</span>
     <span class="chip">{bi(f"采集于 <b>{E(accessed)}</b>", f"Accessed <b>{E(accessed)}</b>")}</span>
+    <a class="chip live-chip" id="live-chip" href="#tracking">{bi("动态追踪 · 加载中…", "Live tracking · Loading…")}</a>
     {adm_chip}
   </div>
   <nav class="strip" aria-label="十二项条款 / Twelve provisions">{"".join(strip)}</nav>
@@ -431,7 +441,25 @@ def school_page(s, ctx):
   <div class="source">{body_html}</div>
 </section>'''
 
-    main = (f'{mast}\n<main class="wrap">\n{quote}\n{provisions}\n{details}\n{admissions}\n{source}\n'
+    tracking = f'''<section id="tracking" class="tracking" data-school-slug="{E(slug)}">
+  <div class="sec-head">
+    <h2>{bi("动态规则追踪与变更记录", "Live Rule Tracking &amp; Revision History")}</h2>
+    <a href="../changes.html">{bi("全站追踪 →", "All universities →")}</a>
+  </div>
+  <p class="sec-sub">{bi("每次服务器检查后自动更新快照与差异。查询时间为 UTC，并非生效日期。网页文字变化不一定是政策修订；上方十二项编码与申请研究仍为经审计的 A5b 基线，复核后才会修订。", "Snapshots and diffs update after each server check. UTC observation times are not effective dates. A text change may not be a policy revision. The twelve provisions and admissions research above remain the audited A5b baseline until re-reviewed.")}</p>
+  <div id="live-summary" role="status">{bi("动态记录尚未加载。下方可查阅采集原文。", "Live records are not loaded. The collected text remains available below.")}</div>
+  <div id="live-explorer" hidden>
+    <h3>{bi("追踪的官方来源", "Tracked official sources")}</h3>
+    <div id="source-filters" class="filters"></div>
+    <div id="source-list" class="track-list"></div>
+    <h3>{bi("版本记录与对比", "Revision history &amp; comparison")}</h3>
+    <div class="explorer">
+      <div id="rail" class="rail"></div>
+      <div id="revision" class="track-card"></div>
+    </div>
+  </div>
+</section>'''
+    main = (f'{mast}\n<main class="wrap">\n{quote}\n{provisions}\n{details}\n{admissions}\n{tracking}\n{source}\n'
             f'{pager(sid, ctx)}\n</main>\n{footer(CODED_JUDGMENT)}')
     page = assemble(sid, ctx, f"{en_name}（{zh_name}）AI 使用政策：12 项条款的编码、依据原文与官方文本全文。", main)
     for c in s["cells"]:
@@ -445,9 +473,9 @@ CODED_JUDGMENT = ("对政策的分类与强度分级是本项目的判断，不�
 def footer(judgment):
     zh, en = judgment
     return f'''<footer><div class="wrap">
-  <p>{bi(f"<strong>内容取自官方原文；这是一份会定期更新的快照。</strong>所引文字逐字摘自该校官方发布的网页，版权归该校所有，为学术研究与评述目的引用。{zh}采集之后该校若修订政策，本页不会自动跟进，正式采用前请回官网核实当前版本。",
-                 f"<strong>Official source text, kept as a periodically refreshed snapshot.</strong> Quotations are reproduced verbatim from the university’s own published pages; copyright remains with it and the material is used for academic research and commentary. {en} Later revisions are not tracked automatically — verify against the official page before relying on it.")}</p>
-  <p class="nav-links"><a href="../">{bi("主页", "Home")}</a> · <a href="../atlas.html">{bi("政策图谱", "Policy atlas")}</a> · <a href="../admissions.html">{bi("申请环节", "Admissions")}</a> · <a href="../guidelines.html">{bi("学生规范", "Student guidelines")}</a></p>
+  <p>{bi(f"<strong>内容取自官方原文；这是一份会定期更新的快照。</strong>所引文字版权归各校及申请平台所有，为学术研究与评述目的引用。{zh}动态追踪不自动改写研究结论，正式采用前请回官网核实当前版本。",
+                 f"<strong>Official source text, kept as a periodically refreshed snapshot.</strong> Copyright remains with the institutions and platforms. Quotations are used for academic research and commentary. {en} Tracking does not automatically change research findings — verify against the official page before relying on them.")}</p>
+  <p class="nav-links"><a href="../">{bi("主页", "Home")}</a> · <a href="../atlas.html">{bi("政策图谱", "Policy atlas")}</a> · <a href="../admissions.html">{bi("申请环节", "Admissions")}</a> · <a href="../guidelines.html">{bi("学生规范", "Student guidelines")}</a> · <a href="../changes.html">{bi("动态追踪", "Changes")}</a></p>
 </div></footer>'''
 
 
@@ -508,7 +536,7 @@ a{color:var(--seal-ink)}
 var ALIASES = __ALIASES__;
 var SCHOOLS = __SCHOOLS__;
 // the site's own pages, typed without .html or in another case: /atlas, /Admissions
-var PAGES = {"atlas": "atlas.html", "admissions": "admissions.html", "guidelines": "guidelines.html", "versions": "versions.html", "index": "", "home": ""};
+var PAGES = {"atlas": "atlas.html", "admissions": "admissions.html", "guidelines": "guidelines.html", "versions": "versions.html", "changes": "changes.html", "tracker": "changes.html", "history": "changes.html", "index": "", "home": ""};
 (function () {
   var parts = location.pathname.split("/").filter(Boolean);
   var gh = /\\.github\\.io$/.test(location.hostname);
@@ -546,6 +574,7 @@ var PAGES = {"atlas": "atlas.html", "admissions": "admissions.html", "guidelines
     '<a href="' + root + '">主页 Home</a> · <a href="' + root + 'atlas.html">政策图谱 Atlas</a> · ' +
     '<a href="' + root + 'admissions.html">申请环节 Admissions</a> · ' +
     '<a href="' + root + 'guidelines.html">学生规范 Guidelines</a> · ' +
+    '<a href="' + root + 'changes.html">动态追踪 Changes</a> · ' +
     '<a href="' + root + 'versions.html">版本 Versions</a>';
 })();
 </script>
@@ -565,7 +594,7 @@ def main():
     cname_file = DOCS / "CNAME"
     ctx = {
         "data": d, "dm": dm, "by_id": by_id, "order": order, "info": info, "n_all": len(order),
-        "tpl": TPL.read_text(encoding="utf-8"),
+        "tpl": with_tracking(TPL.read_text(encoding="utf-8"), "diff.js", "history.js"),
         "cname": cname_file.read_text(encoding="utf-8").strip() if cname_file.exists() else "",
         "adm": adm.load(),
     }

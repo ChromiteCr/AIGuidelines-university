@@ -124,6 +124,13 @@ section{padding-top:clamp(40px,6vw,64px)}
 .door .go{margin-top:auto;padding-top:6px;font-family:var(--sans);font-size:13px;
   font-weight:600;color:var(--seal-ink);display:flex;align-items:center;gap:6px}
 .door:hover .go{gap:10px}
+.live-bar{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin-top:18px;padding:15px 20px;
+  border:1px solid var(--rule);border-left:3px solid var(--seal);border-radius:3px;
+  background:var(--surface);text-decoration:none;color:var(--ink)}
+.live-bar:hover{border-color:var(--seal)}
+.live-bar strong{font:600 18px var(--display)}
+.live-bar .live-status{font:13px/1.6 var(--sans);color:var(--ink-2)}
+.live-bar .go{margin-left:auto;color:var(--seal-ink)}
 
 /* miniature of the four levels, so the door shows what is behind it */
 /* evidence statuses, one segment per school count; one neutral fill, since a
@@ -329,6 +336,12 @@ footer p{max-width:var(--measure);margin:0 0 9px}
       <span class="go" lang="en">Open the guidelines →</span>
     </a>
   </div>
+  <a class="live-bar" href="changes.html">
+    <strong lang="zh">动态规则追踪</strong><strong lang="en">Live Rule Tracking</strong>
+    <span class="live-status" id="live-zh" lang="zh">逐校查阅最近查询日期、官方来源与历史版本</span>
+    <span class="live-status" id="live-en" lang="en">Explore check dates, official sources and archived revisions by university</span>
+    <span class="go" aria-hidden="true">→</span>
+  </a>
 </section>
 
 <section id="schools">
@@ -455,5 +468,14 @@ footer p{max-width:var(--measure);margin:0 0 9px}
   set(saved === "en" ? "en" : "zh", false);
   zh.addEventListener("click", () => set("zh", true));
   en.addEventListener("click", () => set("en", true));
+  if (location.protocol !== "file:") {
+    fetch("live/summary.json").then(response => response.ok ? response.json() : null).then(data => {
+      if (data?.schema_version !== "b1a.1" || !data.latest_run) return;
+      const {finished, ok, expected, changed} = data.latest_run;
+      const date = finished.slice(0, 10);
+      document.getElementById("live-zh").textContent = `最近查询 ${date} UTC · ${ok}/${expected} 来源可达 · 本次 ${changed} 项文本变更`;
+      document.getElementById("live-en").textContent = `Checked ${date} UTC · ${ok}/${expected} sources reachable · ${changed} text changes this run`;
+    }).catch(() => {});
+  }
 })();
 </script>

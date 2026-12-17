@@ -13,7 +13,9 @@ WorkingDirectory=/opt/aischool
 Environment=PYTHONPATH=/opt/aischool/lib
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 -S /opt/aischool/monitor.py run /opt/aischool/sources.json
+ExecStartPost=+/usr/bin/python3 -BS /opt/aischool/publish.py --db /var/lib/aischool/history.sqlite3 --meta /opt/aischool/school_meta.json --out /var/www/ai.policy.nestudy.cn/live
 ProtectSystem=strict
+ReadWritePaths=/var/www/ai.policy.nestudy.cn/live
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

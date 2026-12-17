@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 
 <style>
+/* shared:start */
 /* ============================================================================
    TOKENS — same family as the home, atlas and guidelines pages. The rank ramp
    (--r3 … --r1, hatch for silence) is the atlas matrix's, so a provision reads
@@ -92,7 +93,7 @@ a{color:var(--seal-ink);text-underline-offset:2px}
   font-size:11px;padding:3px 10px;color:var(--ink-3);letter-spacing:.05em}
 .lang button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media (max-width:620px){ .bar a.nav{display:none} .switch select{max-width:150px} }
+@media (max-width:810px){ .bar a.nav{display:none} .switch select{max-width:min(150px,40vw)} }
 
 /* ---- masthead ----------------------------------------------------------- */
 .mast{border-bottom:1px solid var(--rule);
@@ -138,6 +139,86 @@ section{padding-top:clamp(36px,5vw,56px);scroll-margin-top:60px}
 .sec-head .en2{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;
   text-transform:uppercase;color:var(--ink-3)}
 .sec-sub{margin:0 0 18px;font-family:var(--sans);font-size:13.5px;color:var(--ink-2);max-width:64ch}
+/* shared:end */
+.tracking,.live-chip{--plus:#14653f;--minus:#a12a37;--migration:#8d5813}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) :is(.tracking,.live-chip){--plus:#83d4a5;--minus:#ffa9ae;--migration:#e6ba77}
+}
+:root[data-theme="dark"] :is(.tracking,.live-chip){--plus:#83d4a5;--minus:#ffa9ae;--migration:#e6ba77}
+.live-chip::before,.commit::before{content:"";display:inline-block;width:8px;height:8px;
+  border-radius:50%;background:var(--dot,var(--ink-3));margin-right:6px}
+.current{--dot:var(--plus)}
+.changed,.unreachable{--dot:var(--seal)}
+.partial,.migrated{--dot:var(--migration)}
+.tracking{font:13.5px/1.65 var(--sans);overflow-wrap:anywhere}
+.tracking h3{font:600 19px/1.4 var(--display);margin:28px 0 12px}
+.tracking .sec-head a{margin-left:auto}
+.tracking p{margin:10px 0}
+.tracking .sec-sub{max-width:76ch;margin-bottom:20px}
+.tracking .num,.stats,.check-log,.diff,.run-log{font:12px/1.65 var(--mono)}
+.metrics,.track-list,.matrix{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule);
+  border-radius:3px;overflow:hidden;grid-template-columns:minmax(0,1fr)}
+.metrics{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));margin:14px 0}
+.metric,.track-card,.matrix a,.commit{background:var(--surface);padding:14px 16px;min-width:0}
+.metric,.byline,.check-log,.run-log{color:var(--ink-2);font-size:12px}
+.metric b{display:block;font:500 17px/1.5 var(--mono);color:var(--ink)}
+.split,.filters,.track-row{display:flex;gap:5px 9px;align-items:center;flex-wrap:wrap}
+.split{font-size:11px;gap:0 7px}
+.tracking .notice{background:var(--seal-wash);border-left:3px solid var(--seal);padding:9px 12px;color:var(--seal-ink)}
+.filters{margin:12px 0}
+.tracking :is(button,select,input){border:1px solid var(--rule);border-radius:3px;color:var(--ink);
+  font:inherit;max-width:100%;background:var(--surface)}
+.tracking :is(select,input[type="search"]),.filters button{padding:5px 10px;font-size:12.5px}
+.tracking button,.tracking summary{cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.tracking summary,.tracking .official{color:var(--seal-ink);font-weight:500}
+.tracking .official{text-decoration:none}
+.tracking .official:hover,.tracking summary:hover{text-decoration:underline}
+.tracking details,.byline{margin-top:5px;font-size:12.5px}
+.byline{display:block}
+.badge,.stats{display:inline-block;white-space:nowrap}
+.badge{background:var(--surface-2);padding:1px 6px;border:1px solid var(--rule);border-radius:2px;font-size:11px}
+.badge:is(.changed,.review,.failed,.unreachable){color:var(--seal-ink);background:var(--seal-wash)}
+.badge:is(.migrated,.partial,.incomparable){color:var(--migration)}
+.badge.current,.badge.unchanged,.add{color:var(--plus)}
+.del{color:var(--minus)}
+.check-log,.run-log{list-style:none;margin:6px 0;padding:0;max-height:16rem;overflow:auto}
+.check-log li,.run-log li{padding:4px 0;border-bottom:1px solid var(--rule-soft)}
+.explorer{display:grid;grid-template-columns:minmax(240px,34%) minmax(0,1fr);gap:14px;align-items:start}
+.rail,.diff,.snapshot{max-height:36rem;overflow:auto}
+.rail{padding-left:17px;background:linear-gradient(var(--ink-3),var(--ink-3)) 6px 0/1px 100% no-repeat}
+.rail .commit{display:block;position:relative;text-align:left;width:100%;padding:11px;margin-bottom:7px}
+.commit::before{position:absolute;left:-18px;top:19px;border:2px solid var(--paper);box-sizing:content-box}
+.commit.changed{--dot:var(--plus)}
+.rail .commit[aria-pressed="true"]{box-shadow:inset 3px 0 var(--seal);border-color:var(--seal)}
+.tracking button:not([aria-pressed="true"]):hover,.matrix a:hover{background:var(--surface-2)}
+.tracking button[aria-pressed="true"]:hover{border-color:var(--ink-3)}
+.explorer .track-card{border:1px solid var(--rule);border-radius:3px}
+.compare label{display:block;margin:6px 0}
+.compare select{width:100%;font:12px var(--mono)}
+.diff,.snapshot{background:var(--surface-2);border-radius:2px;margin:8px 0;white-space:pre-wrap}
+.snapshot{font:15px/1.7 var(--serif);padding:14px}
+.hunk{background:var(--rule);padding:4px 8px;color:var(--ink-2)}
+.diff-line{display:grid;grid-template-columns:4.8ch 4.8ch 2ch minmax(0,1fr);gap:4px;padding:2px 4px}
+.diff-line span:not(:last-child){text-align:right;user-select:none}
+.diff-line.add,.preview .add{background:rgba(42,158,95,.12)}
+.diff-line.del,.preview .del{background:rgba(196,51,66,.11)}
+@media(max-width:760px){
+  .explorer{grid-template-columns:minmax(0,1fr)}
+  .explorer .rail{max-height:17rem}
+  .filters{gap:5px}
+  .tracking .track-card,.metric{padding:10px}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metric b{font-size:14px}
+  .diff{font-size:11px}
+  .diff-line{gap:2px}
+}
+@media print{
+  .tracking{color:#111}
+  .tracking .filters,.tracking details,#live-explorer,.live-chip,.tracking .sec-head a{display:none!important}
+  .metric,.matrix a{break-inside:avoid}
+}
+
 
 /* pull quote */
 .pull{margin:0;padding:4px 0 4px 20px;border-left:3px solid var(--seal);max-width:44rem}
@@ -300,6 +381,7 @@ mark.flash{animation:flash 1.8s ease-out}
     <a class="nav" href="../atlas.html"><span lang="zh">政策图谱</span><span lang="en">Atlas</span></a>
     <a class="nav" href="../admissions.html"><span lang="zh">申请环节</span><span lang="en">Admissions</span></a>
     <a class="nav" href="../guidelines.html"><span lang="zh">学生规范</span><span lang="en">Guidelines</span></a>
+    <a class="nav" href="../changes.html"><span lang="zh">动态追踪</span><span lang="en">Changes</span></a>
     <span class="sp"></span>
     <label class="switch"><span class="sr">切换学校 / Switch university</span>
       <select id="switch">
@@ -372,6 +454,7 @@ mark.flash{animation:flash 1.8s ease-out}
     <span class="chip" title="仅适用于某一学院、项目或系"><span lang="zh">来源层级 · <b>院系或项目级</b></span><span lang="en">Source level · <b>Unit or school</b></span></span>
     <span class="chip"><span lang="zh"><b>7</b> / 12 项有明文规定</span><span lang="en"><b>7</b> of 12 provisions addressed</span></span>
     <span class="chip"><span lang="zh">采集于 <b>2026-08-29</b></span><span lang="en">Accessed <b>2026-08-29</b></span></span>
+    <a class="chip live-chip" id="live-chip" href="#tracking"><span lang="zh">动态追踪 · 加载中…</span><span lang="en">Live tracking · Loading…</span></a>
     <a class="chip adm-chip" href="#admissions"><span lang="zh">申请环节 · <b>仅本人写作／真实性要求</b></span><span lang="en">Admissions · <b>Authenticity requirement only</b></span></a>
   </div>
   <nav class="strip" aria-label="十二项条款 / Twelve provisions"><a class="sc" data-r="3" href="#p-default_rule" title="默认规则：等同他人协助"><em><span lang="zh">默认规则</span><span lang="en">Default rule</span></em><b><span lang="zh">等同他人协助</span><span lang="en">Treated as outside help</span></b></a><a class="sc" data-r="2" href="#p-instructor_override" title="课程规则优先：教师可定但有底线"><em><span lang="zh">课程规则优先</span><span lang="en">Instructor override</span></em><b><span lang="zh">教师可定但有底线</span><span lang="en">Instructor rules within limits</span></b></a><a class="sc" data-r="1" href="#p-tiered_scale" title="分级许可：非正式分类"><em><span lang="zh">分级许可</span><span lang="en">Tiered scale</span></em><b><span lang="zh">非正式分类</span><span lang="en">Informal categories</span></b></a><a class="sc" data-r="0" href="#p-disclosure" title="披露要求：未提及"><em><span lang="zh">披露要求</span><span lang="en">Disclosure</span></em><b><span lang="zh">未提及</span><span lang="en">Not addressed</span></b></a><a class="sc" data-r="0" href="#p-process_evidence" title="过程留证：未提及"><em><span lang="zh">过程留证</span><span lang="en">Process evidence</span></em><b><span lang="zh">未提及</span><span lang="en">Not addressed</span></b></a><a class="sc" data-r="1" href="#p-verification_duty" title="核实责任：一般性提醒"><em><span lang="zh">核实责任</span><span lang="en">Verification duty</span></em><b><span lang="zh">一般性提醒</span><span lang="en">General caution</span></b></a><a class="sc" data-r="3" href="#p-integrity_framing" title="违规定性：明确等同抄袭"><em><span lang="zh">违规定性</span><span lang="en">Integrity framing</span></em><b><span lang="zh">明确等同抄袭</span><span lang="en">Explicitly plagiarism</span></b></a><a class="sc" data-r="0" href="#p-detector_stance" title="检测器证据：未提及"><em><span lang="zh">检测器证据</span><span lang="en">Detector evidence</span></em><b><span lang="zh">未提及</span><span lang="en">Not addressed</span></b></a><a class="sc" data-r="3" href="#p-data_privacy" title="数据与隐私：禁止上传受限数据"><em><span lang="zh">数据与隐私</span><span lang="en">Data &amp; privacy</span></em><b><span lang="zh">禁止上传受限数据</span><span lang="en">Restricted data prohibited</span></b></a><a class="sc" data-r="0" href="#p-ip_copyright" title="知识产权：未提及"><em><span lang="zh">知识产权</span><span lang="en">IP &amp; copyright</span></em><b><span lang="zh">未提及</span><span lang="en">Not addressed</span></b></a><a class="sc" data-r="0" href="#p-institutional_tools" title="机构工具：未提及"><em><span lang="zh">机构工具</span><span lang="en">Institutional tools</span></em><b><span lang="zh">未提及</span><span lang="en">Not addressed</span></b></a><a class="sc" data-r="3" href="#p-learning_rationale" title="学习理由：明确以学习目标为据"><em><span lang="zh">学习理由</span><span lang="en">Learning rationale</span></em><b><span lang="zh">明确以学习目标为据</span><span lang="en">Explicit learning-objective rationale</span></b></a></nav>
@@ -588,6 +671,24 @@ mark.flash{animation:flash 1.8s ease-out}
 <p>No admissions office was contacted. No private application account or anti-bot bypass was used.</p>
 </details></div>
 </section>
+<section id="tracking" class="tracking" data-school-slug="UChicago">
+  <div class="sec-head">
+    <h2><span lang="zh">动态规则追踪与变更记录</span><span lang="en">Live Rule Tracking &amp; Revision History</span></h2>
+    <a href="../changes.html"><span lang="zh">全站追踪 →</span><span lang="en">All universities →</span></a>
+  </div>
+  <p class="sec-sub"><span lang="zh">每次服务器检查后自动更新快照与差异。查询时间为 UTC，并非生效日期。网页文字变化不一定是政策修订；上方十二项编码与申请研究仍为经审计的 A5b 基线，复核后才会修订。</span><span lang="en">Snapshots and diffs update after each server check. UTC observation times are not effective dates. A text change may not be a policy revision. The twelve provisions and admissions research above remain the audited A5b baseline until re-reviewed.</span></p>
+  <div id="live-summary" role="status"><span lang="zh">动态记录尚未加载。下方可查阅采集原文。</span><span lang="en">Live records are not loaded. The collected text remains available below.</span></div>
+  <div id="live-explorer" hidden>
+    <h3><span lang="zh">追踪的官方来源</span><span lang="en">Tracked official sources</span></h3>
+    <div id="source-filters" class="filters"></div>
+    <div id="source-list" class="track-list"></div>
+    <h3><span lang="zh">版本记录与对比</span><span lang="en">Revision history &amp; comparison</span></h3>
+    <div class="explorer">
+      <div id="rail" class="rail"></div>
+      <div id="revision" class="track-card"></div>
+    </div>
+  </div>
+</section>
 <section id="source">
   <div class="sec-head"><h2><span lang="zh">官方原文</span><span lang="en">The official text</span></h2><span class="en2">univ/10-UChicago.md</span></div>
   <p class="sec-sub"><span lang="zh">本项目采集的该校官方文本。图谱引用的语句已高亮，句末标签注明对应条款，点击可返回该条款。</span><span lang="en">The official text collected for this university. Sentences the atlas cites are highlighted; the tag after each names the provision it supports and links back to it.</span></p>
@@ -636,8 +737,8 @@ mark.flash{animation:flash 1.8s ease-out}
 <nav class="pager"><a class="prev" href="../Northwestern/"><span>← No.09</span><b>Northwestern</b></a><a class="next" href="../Princeton/"><span>No.11 →</span><b>Princeton</b></a></nav>
 </main>
 <footer><div class="wrap">
-  <p><span lang="zh"><strong>内容取自官方原文；这是一份会定期更新的快照。</strong>所引文字逐字摘自该校官方发布的网页，版权归该校所有，为学术研究与评述目的引用。对政策的分类与强度分级是本项目的判断，不代表该校立场。采集之后该校若修订政策，本页不会自动跟进，正式采用前请回官网核实当前版本。</span><span lang="en"><strong>Official source text, kept as a periodically refreshed snapshot.</strong> Quotations are reproduced verbatim from the university’s own published pages; copyright remains with it and the material is used for academic research and commentary. The classification and strength grading are this project’s judgment, not the university’s position. Later revisions are not tracked automatically — verify against the official page before relying on it.</span></p>
-  <p class="nav-links"><a href="../"><span lang="zh">主页</span><span lang="en">Home</span></a> · <a href="../atlas.html"><span lang="zh">政策图谱</span><span lang="en">Policy atlas</span></a> · <a href="../admissions.html"><span lang="zh">申请环节</span><span lang="en">Admissions</span></a> · <a href="../guidelines.html"><span lang="zh">学生规范</span><span lang="en">Student guidelines</span></a></p>
+  <p><span lang="zh"><strong>内容取自官方原文；这是一份会定期更新的快照。</strong>所引文字版权归各校及申请平台所有，为学术研究与评述目的引用。对政策的分类与强度分级是本项目的判断，不代表该校立场。动态追踪不自动改写研究结论，正式采用前请回官网核实当前版本。</span><span lang="en"><strong>Official source text, kept as a periodically refreshed snapshot.</strong> Copyright remains with the institutions and platforms. Quotations are used for academic research and commentary. The classification and strength grading are this project’s judgment, not the university’s position. Tracking does not automatically change research findings — verify against the official page before relying on them.</span></p>
+  <p class="nav-links"><a href="../"><span lang="zh">主页</span><span lang="en">Home</span></a> · <a href="../atlas.html"><span lang="zh">政策图谱</span><span lang="en">Policy atlas</span></a> · <a href="../admissions.html"><span lang="zh">申请环节</span><span lang="en">Admissions</span></a> · <a href="../guidelines.html"><span lang="zh">学生规范</span><span lang="en">Student guidelines</span></a> · <a href="../changes.html"><span lang="zh">动态追踪</span><span lang="en">Changes</span></a></p>
 </div></footer>
 
 <script>
@@ -677,5 +778,378 @@ mark.flash{animation:flash 1.8s ease-out}
     a.addEventListener("mouseenter", () => marks.forEach(el => el.classList.add("hot")));
     a.addEventListener("mouseleave", () => marks.forEach(el => el.classList.remove("hot")));
   });
+})();
+</script>
+<script>
+(() => {
+// Shared, dependency-free views. All archive content goes through text nodes.
+const byId = id => document.getElementById(id);
+const day = value => value ? value.slice(0, 10) : "—";
+const utc = value => value ? value.slice(0, 19).replace("T", " ") + " UTC" : "—";
+const areas = {campus: ["校内", "Campus"], admissions: ["申请", "Admissions"], platform: ["共享平台", "Platform"]};
+const kinds = {initial: ["基线", "Initial"], changed: ["文本更新", "Changed"], migrated: ["来源迁移", "Migrated"]};
+const statuses = {changed: ["有更新", "Updated"], current: ["最新", "Current"],
+                  partial: ["部分受限", "Partial"], unreachable: ["暂不可达", "Unreachable"]};
+
+async function readLive(path) {
+  if (location.protocol === "file:") throw new Error("Offline");
+  const response = await fetch(path);
+  if (!response.ok) throw new Error("Unavailable");
+  const data = await response.json();
+  if (data.schema_version !== "b1a.1") throw new Error("Unsupported archive");
+  return data;
+}
+
+function el(tag, cls, ...content) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  node.append(...content);
+  return node;
+}
+
+function bi(zh, en) {
+  const a = el("span", "", zh), b = el("span", "", en);
+  a.lang = "zh";
+  b.lang = "en";
+  const fragment = document.createDocumentFragment();
+  fragment.append(a, b);
+  return fragment;
+}
+
+function official(record) {
+  const link = el("a", "official", record.title || record.url, " ↗");
+  const url = record.final_url || record.url;
+  if (/^https?:\/\//i.test(url)) link.href = url;
+  link.rel = "noopener noreferrer";
+  link.target = "_blank";
+  return link;
+}
+
+function metric(zh, en, value, detail = "") {
+  return el("div", "metric", bi(zh, en), el("b", "", value), detail);
+}
+
+function badge(value, label) {
+  return el("span", "badge " + value, bi(...label));
+}
+
+function stats({added, removed}) {
+  return el("span", "stats", el("span", "add", "+" + added), " ", el("span", "del", "−" + removed));
+}
+
+function filters(host, choices, select) {
+  const buttons = [];
+  for (const [key, label] of Object.entries(choices)) {
+    const button = el("button", "", bi(...label));
+    button.setAttribute("aria-pressed", String(!buttons.length));
+    button.onclick = () => {
+      for (const b of buttons) b.setAttribute("aria-pressed", String(button === b));
+      select(key);
+    };
+    host.append(button);
+    buttons.push(button);
+  }
+}
+
+function disclosure(zh, en, body) {
+  return el("details", "", el("summary", "", bi(zh, en)), body);
+}
+
+function commitLabel(c) {
+  return el("span", "track-row", badge(c.kind, kinds[c.kind]), el("b", "num", "#" + c.short_sha),
+            badge(c.area, areas[c.area]), stats(c.stats));
+}
+
+function splitLines(text) {
+  if (!text) return [];
+  const lines = text.split(/\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/);
+  if (lines.at(-1) === "") lines.pop();
+  return lines;
+}
+
+// Hirschberg LCS: keep only a row of lengths, never a quadratic table.
+function matches(a, b) {
+  const pairs = [];
+  function lengths(i, end, j, width, step) {
+    const row = new Uint32Array(width + 1);
+    for (; i !== end; i += step) {
+      let diagonal = 0;
+      for (let k = 1; k <= width; k++) {
+        const prev = row[k];
+        row[k] = a[i] === b[j + (k - 1) * step] ? diagonal + 1 : Math.max(prev, row[k - 1]);
+        diagonal = prev;
+      }
+    }
+    return row;
+  }
+  function split(i, mid, x, j, y) {
+    const left = lengths(i, mid, j, y - j, 1);
+    const right = lengths(x - 1, mid - 1, y - 1, y - j, -1);
+    let best = 0;
+    for (let k = 1; k <= y - j; k++) {
+      if (left[k] + right[y - j - k] > left[best] + right[y - j - best]) best = k;
+    }
+    return j + best;
+  }
+  function visit(i, x, j, y) {
+    while (i < x && j < y && a[i] === b[j]) pairs.push([i++, j++]);
+    const end = x;
+    while (i < x && j < y && a[x - 1] === b[y - 1]) { x--; y--; }
+    if (i < x && j < y) {
+      if (x - i === 1) {
+        for (; j < y; j++) {
+          if (a[i] === b[j]) { pairs.push([i, j]); break; }
+        }
+      } else {
+        const mid = (i + x) >> 1, k = split(i, mid, x, j, y);
+        visit(i, mid, j, k);
+        visit(mid, x, k, y);
+      }
+    }
+    while (x < end) pairs.push([x++, y++]);
+  }
+  visit(0, a.length, 0, b.length);
+  return pairs;
+}
+
+function compareLines(before, after) {
+  const a = splitLines(before), b = splitLines(after);
+  const lines = [];
+  let i = 0, j = 0;
+  const pairs = matches(a, b);
+  for (const [x, y] of [...pairs, [a.length, b.length]]) {
+    while (i < x) lines.push({type: "del", text: a[i], old_no: ++i, new_no: null});
+    while (j < y) lines.push({type: "add", text: b[j], old_no: null, new_no: ++j});
+    if (i < a.length) lines.push({type: "ctx", text: a[i], old_no: ++i, new_no: ++j});
+  }
+  return {lines, added: b.length - pairs.length, removed: a.length - pairs.length};
+}
+
+// Expand the server's alignment rather than recomputing it for duplicate lines.
+function expandDiff(before, hunks) {
+  const a = splitLines(before), result = [];
+  let i = 0, j = 0;
+  function context(end) {
+    while (i < end) result.push({type: "ctx", text: a[i], old_no: ++i, new_no: ++j});
+  }
+  for (const hunk of hunks) {
+    const [, start, length] = /^@@ -(\d+),(\d+)/.exec(hunk.header);
+    context(Number(start) - (Number(length) ? 1 : 0));
+    for (const line of hunk.lines) {
+      result.push(line);
+      if (line.old_no !== null) i++;
+      if (line.new_no !== null) j++;
+    }
+  }
+  context(a.length);
+  return result;
+}
+
+function groupDiff(lines, full) {
+  const ranges = [];
+  if (full && lines.length) ranges.push([0, lines.length]);
+  else lines.forEach((line, k) => {
+    if (line.type === "ctx") return;
+    const start = Math.max(k - 3, 0), end = Math.min(k + 4, lines.length);
+    const last = ranges.at(-1);
+    if (last && last[1] >= start) last[1] = end;
+    else ranges.push([start, end]);
+  });
+  return ranges.map(([start, end]) => {
+    const part = lines.slice(start, end);
+    function range(field) {
+      const side = part.filter(line => line[field] !== null);
+      return side.length ? `${side[0][field]},${side.length}` : "0,0";
+    }
+    return {header: `@@ -${range("old_no")} +${range("new_no")} @@`, lines: part};
+  });
+}
+
+const chip = byId("live-chip"), summary = byId("live-summary");
+
+function schoolStatus(data) {
+  const s = data.summary;
+  const ratio = `${s.ok_sources}/${s.total_sources}`;
+  const status = s.status === "current" ? [`${ratio} 可达`, `${ratio} reachable`] : statuses[s.status];
+  chip.classList.add(s.status);
+  chip.replaceChildren(bi(`最近查询 ${day(data.last_checked)} · ${status[0]}`,
+                          `Checked ${day(data.last_checked)} · ${status[1]}`));
+  const splits = el("div", "split");
+  for (const [area, label] of Object.entries(areas)) {
+    splits.append(el("span", "", bi(...label), ` ${s[area + "_ok"]}/${s[area + "_total"]}`));
+  }
+  const change = data.last_changed ? day(data.last_changed)
+    : !s.revision_count ? "—" : data.commits.some(c => c.kind === "migrated")
+      ? bi("无可比更新", "No comparable changes") : bi("仅基线快照", "Baseline only");
+  summary.replaceChildren(el("div", "metrics",
+    metric("最近查询日期", "Last checked", day(data.last_checked), utc(data.last_checked).slice(11)),
+    metric("最近规则变更", "Last change", change),
+    metric("来源可达性", "Reachable sources", ratio, splits),
+    metric("已存档版本", "Archived revisions", `${s.revision_count} commits`)));
+  if (s.change_count) {
+    summary.append(el("p", "notice", bi("自基线以来监测到官方文本更新，请对照下方变更记录核验。",
+      "Official text update detected since baseline — inspect the diff below.")));
+  }
+}
+
+function snapshot(record, text, observed) {
+  return el("div", "", el("p", "byline", official(record), " · ", record.publisher || "", " · ",
+    utc(observed), " · #", record.short_sha || record.current_sha.slice(0, 8)),
+    el("pre", "snapshot", text));
+}
+
+function scopeLine(record) {
+  return record.scope ? el("div", "byline", bi("适用范围：", "Scope: "), record.scope) : "";
+}
+
+function sourceCard(s) {
+  const state = !s.active ? ["已停止追踪", "No longer tracked"]
+    : s.latest_result === "failed" ? statuses.unreachable
+    : s.latest_result === "incomparable" ? kinds.migrated
+    : s.changed_this_run ? kinds.changed : ["最新已核验", "Current"];
+  const card = el("article", "track-card",
+    el("div", "track-row", badge(s.area, areas[s.area]), official(s), badge(s.latest_result, state)),
+    el("div", "byline", s.publisher || "", s.platform ? " · " + s.platform : "",
+       s.current_sha ? " · #" + s.current_sha.slice(0, 8) : ""),
+    scopeLine(s),
+    el("div", "byline", bi("查询 ", "Checked "), day(s.last_checked), " · ",
+       bi("最近变更 ", "Last change "), day(s.last_changed)));
+  if (s.latest_error) card.append(el("p", "notice", s.latest_error));
+  if (s.current_sha) {
+    const label = s.latest_result === "failed" || !s.active
+      ? ["查看上次成功存档的正文", "View last successful snapshot"]
+      : ["查看当前规则正文", "View latest rule text"];
+    card.append(disclosure(...label, snapshot(s, s.current_text, s.last_success)));
+  } else card.append(el("p", "byline", bi("尚无成功快照。", "No successful snapshot yet.")));
+  const log = el("ol", "check-log");
+  const results = {baseline: "基线", review: "正文更新", incomparable: "来源迁移", failed: "失败",
+                   unchanged: "未变", not_modified: "未修改", markup_only: "仅标记变化"};
+  for (const item of s.checks) {
+    log.append(el("li", "", utc(item.observed), " · ", bi(`${results[item.result]} · ${item.result}`, item.result),
+      item.short_sha ? " · #" + item.short_sha : "", item.error ? " · " + item.error : ""));
+  }
+  card.append(disclosure(`检查日志（最近 ${s.checks.length} 次）`, `Check log (last ${s.checks.length})`, log));
+  return card;
+}
+
+function diffView(compact, expand) {
+  const host = el("div", "diff");
+  const full = el("input");
+  full.type = "checkbox";
+  const toggle = el("label", "byline", full, bi("完整上下文（关闭则仅看变更附近）", "Full context"));
+  function draw() {
+    host.replaceChildren();
+    const hunks = full.checked ? groupDiff(expand(), true) : compact;
+    if (!hunks.length) host.append(bi("两版正文相同。", "The texts are identical."));
+    for (const hunk of hunks) {
+      host.append(el("div", "hunk", hunk.header));
+      for (const line of hunk.lines) {
+        const sign = {add: "+", del: "−", ctx: " "}[line.type];
+        host.append(el("div", "diff-line " + line.type,
+          el("span", "", line.old_no ?? ""), el("span", "", line.new_no ?? ""),
+          el("span", "", sign), el("span", "", line.text)));
+      }
+    }
+  }
+  full.onchange = draw;
+  draw();
+  return el("div", "", toggle, host);
+}
+
+function compareView(commits, current, snapshots) {
+  if (commits.length < 2) return bi("同一来源至少需要两个版本。", "Two revisions of this source are needed.");
+  function picker(selected) {
+    const select = el("select");
+    for (const c of commits) {
+      const option = el("option", "", `${utc(c.observed)} · #${c.short_sha} · ${c.commit_id}`);
+      option.value = c.commit_id;
+      option.selected = c === selected;
+      select.append(option);
+    }
+    return select;
+  }
+  const target = current.parent_commit_id ? current : commits[0];
+  const a = picker(commits.find(c => c.commit_id === target.parent_commit_id)), b = picker(target);
+  const output = el("div");
+  function update() {
+    const text = select => snapshots[commits[select.selectedIndex].text_sha];
+    const diff = compareLines(text(a), text(b));
+    output.replaceChildren(stats(diff), diffView(groupDiff(diff.lines, false), () => diff.lines));
+  }
+  a.onchange = b.onchange = update;
+  update();
+  return el("div", "compare", el("label", "", bi("基准 A ", "Base A "), a),
+    el("label", "", bi("目标 B ", "Target B "), b), output);
+}
+
+function showRevision(data, commit) {
+  const pane = byId("revision"), modes = el("div", "filters"), body = el("div");
+  const related = data.commits.filter(c => c.source_key === commit.source_key);
+  const parent = related.find(c => c.commit_id === commit.parent_commit_id);
+  const text = data.snapshots[commit.text_sha];
+  function display(mode) {
+    body.replaceChildren();
+    if (mode === "compare") body.append(compareView(related, commit, data.snapshots));
+    else if (mode === "snapshot" || !parent) {
+      if (mode === "diff") body.append(el("p", "", bi("首份存档快照，尚无前版可对比。",
+        "This is the initial archived snapshot. No earlier version is available.")));
+      body.append(snapshot(commit, text, commit.observed));
+    } else {
+      body.append(el("p", "num", `#${parent.short_sha} → #${commit.short_sha} `, stats(commit.stats)));
+      if (commit.kind === "migrated") {
+        body.append(el("p", "notice", bi("最终网址或解析方法已更换，不宜直接推断规则变化。",
+          "The destination or parser changed. This is not necessarily a rule change.")));
+      }
+      body.append(diffView(commit.diff, () => expandDiff(data.snapshots[parent.text_sha], commit.diff)));
+    }
+  }
+  filters(modes, {diff: ["变更对比", "Diff"], snapshot: ["历史规则全文", "Snapshot"],
+                  compare: ["任意两版对比", "Compare A..B"]}, display);
+  pane.replaceChildren(official(commit), scopeLine(commit), el("div", "byline", utc(commit.observed), " · #", commit.short_sha),
+    disclosure("核验日期", "Verification dates", el("div", "num", commit.verified_dates.join(" · "))),
+    modes, body);
+  display("diff");
+}
+
+function history(data, area) {
+  const rail = byId("rail"), pane = byId("revision"), cards = byId("source-list");
+  const sources = data.sources.filter(s => area === "all" || s.area === area);
+  const keys = new Set(sources.map(s => s.source_key));
+  const commits = data.commits.filter(c => keys.has(c.source_key));
+  cards.replaceChildren(...sources.map(sourceCard));
+  if (!sources.length) cards.append(bi("此分类暂无登记来源。", "No registered sources in this category."));
+  rail.replaceChildren();
+  pane.replaceChildren(bi("尚无存档版本。", "No archived revisions yet."));
+  let selected;
+  for (const c of commits) {
+    const n = c.verified_count, date = day(c.last_verified);
+    const node = el("button", "commit " + c.kind, commitLabel(c),
+      el("span", "byline", utc(c.observed)), el("strong", "", c.title),
+      el("span", "byline", bi(`已核验 ${n} 次（至 ${date}）`, `Verified ${n} times (through ${date})`)));
+    node.onclick = () => {
+      if (selected) selected.setAttribute("aria-pressed", "false");
+      selected = node;
+      selected.setAttribute("aria-pressed", "true");
+      showRevision(data, c);
+    };
+    node.setAttribute("aria-pressed", "false");
+    rail.append(node);
+    if (!selected) node.click();
+  }
+  rail.scrollTop = 0;
+}
+
+const slug = byId("tracking").dataset.schoolSlug;
+readLive(`../live/schools/${encodeURIComponent(slug)}.json`).then(data => {
+  schoolStatus(data);
+  filters(byId("source-filters"), {all: ["全部", "All"], ...areas}, key => history(data, key));
+  history(data, "all");
+  byId("live-explorer").hidden = false;
+}).catch(() => {
+  chip.replaceChildren(bi("动态追踪 · 暂无数据", "Live tracking · Unavailable"));
+  summary.replaceChildren(bi("暂时无法读取动态记录，请联网访问已发布的网站或稍后重试。下方仍可查阅经核验的采集原文。",
+    "Live records are unavailable. Open the published site online or try again later. The audited text remains below."));
+});
+
 })();
 </script>

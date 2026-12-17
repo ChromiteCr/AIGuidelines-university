@@ -1,13 +1,13 @@
 # University AI Guidelines — 52-School College Fair Source Set
 
-![version](https://img.shields.io/badge/version-B1-blue)
+![version](https://img.shields.io/badge/version-B1a-blue)
 ![last commit](https://img.shields.io/github/last-commit/ChromiteCr/AIGuidelines-university)
 ![commit activity](https://img.shields.io/github/commit-activity/m/ChromiteCr/AIGuidelines-university)
 ![stars](https://img.shields.io/github/stars/ChromiteCr/AIGuidelines-university)
 ![code](https://img.shields.io/badge/code-MIT-green)
 ![data](https://img.shields.io/badge/data-CC%20BY%204.0-green)
 
-**站点 → <https://ai.policy.nestudy.cn/>** ｜ 主页 · [政策图谱](https://ai.policy.nestudy.cn/atlas.html) · [申请环节的 AI 政策](https://ai.policy.nestudy.cn/admissions.html) · [学生 AI 使用规范](https://ai.policy.nestudy.cn/guidelines.html) · [版本与进展](https://ai.policy.nestudy.cn/versions.html) · 单校页面如 [/MIT](https://ai.policy.nestudy.cn/MIT)、[/Oxford](https://ai.policy.nestudy.cn/Oxford)
+**站点 → <https://ai.policy.nestudy.cn/>** ｜ 主页 · [政策图谱](https://ai.policy.nestudy.cn/atlas.html) · [申请环节的 AI 政策](https://ai.policy.nestudy.cn/admissions.html) · [学生 AI 使用规范](https://ai.policy.nestudy.cn/guidelines.html) · [动态规则追踪](https://ai.policy.nestudy.cn/changes.html) · [版本与进展](https://ai.policy.nestudy.cn/versions.html) · 单校页面如 [/MIT](https://ai.policy.nestudy.cn/MIT)、[/Oxford](https://ai.policy.nestudy.cn/Oxford)
 
 > ### 内容取自官方原文；这是一份会定期更新的快照
 >
@@ -284,6 +284,7 @@ python3 tools/build_guidelines.py
   （如 Stanford 的默认规则：「52 校中 7 所与此相同 · 主流口径……」），并可一键跳到图谱里对照同一格
 - **申请环节的 AI 政策**：该校招生办公室就申请人使用 AI 的表述——证据状态、摘要、官方来源与
   逐字英文引文、中文分析（来自 `admissions/`，见下一节）
+- **动态规则追踪**：查看来源的查询日期、历史正文快照与逐行差异，可任选同一来源的两个版本比较
 - **官方原文全文**：图谱引用过的每一句都在原文中**逐句标出**，句末标签对应条款，点击可跳回；
   跨段落、带粗体、互相重叠的引文都能正确标注（440 条引文全部定位）。MIT 的研究版本删去了
   未被引用的段落，页面改为显示 `univ/full/` 中的完整采集文本，删去的部分以灰色小字标出
@@ -362,15 +363,18 @@ AI 专项表述；它不表示该校没有规定，更不表示允许。英国 4
 渲染时只做三处调整，文件本身不改：指向未发布的本地快照与检索记录（`sources/`、`research/`）
 的链接只保留文字；只指向这两处的条目不显示；检索记录一节默认折叠。
 
-## B1 持续追踪 / Weekly observations
+## B1a 持续追踪 / Weekly observations
 
-`monitor/sources.py` 从原 30 校官方来源字段（有完整稿时优先采用）、补充 22 校和申请索引
-生成追踪清单。52 校的校内、申请及 Common App、UC、UCAS 共用来源按 URL 去重，保留各自的适用范围。
+`monitor/sources.py` 从原 30 校官方来源字段（有完整稿时优先采用）、补充 22 校和申请索引读取来源，
+结合 `monitor/overrides.json` 中核验的迁址、补充与暂停记录生成追踪清单。52 校的校内、申请及
+Common App、UC、UCAS 共用来源按 URL 去重，保留各自的适用范围。
+单校追踪区显示来源范围：院系、课程、申请平台与交换项目的要求仅适用于所列范围，不能推及全校。
 这不是全网检索，也不表示所有来源始终可以读取。首次成功检查只建立基线，之后的正文差异需人工复核。
 **无法访问、网页改版、证据补全都不等同于政策修订。** 观测日期也不是生效日期。
 
-采集器和公开网页分开部署。服务器私有保存每次观测、原件和可比正文，可按观测编号调取早期规则及前后差异。
-公开研究仅引用经核对的必要片段并注明出处，不公开整个档案。见 [采集、查询与运维](monitor/README.md)。
+采集器和公开网页分开部署。采集成功后，服务器自动从私有归档导出追踪 JSON，供
+[全站动态追踪](https://ai.policy.nestudy.cn/changes.html) 和单校页面显示查询日期、正文快照和版本差异。
+原始文件和数据库不公开；缺少动态数据时仍可阅读静态研究。见 [采集、查询与运维](monitor/README.md)。
 
 ## 站点发布 / Caddy 与 GitHub Pages
 
@@ -386,6 +390,7 @@ DNS 切换独立于部署。GitHub Pages 保留为回退，提交不会自动更
   | `docs/atlas.html` 政策图谱 | `atlas/atlas.template.html` + `data/policies.json` | `tools/build_atlas.py` |
   | `docs/guidelines.html` 学生规范 | `guidelines/guidelines.html` | `tools/build_guidelines.py` |
   | `docs/admissions.html` 申请环节的 AI 政策 | `schools/admissions.template.html` + `admissions/` | `tools/build_admissions.py` |
+  | `docs/changes.html` 动态规则追踪 | `schools/changes.template.html` + `schools/` 追踪脚本与样式 | `tools/build_changes.py` |
   | `docs/<slug>/index.html` 单校页面 ×52 | `schools/school.template.html` + `univ/*.md`（`univ/full/` 如有）+ `admissions/*.md` + 数据 | `tools/build_schools.py` |
   | `docs/404.html` 网址路由 | `tools/schools.py` | `tools/build_schools.py` |
   | `docs/versions.html` 版本与进展 | `home/versions.template.html` + 本文件的版本记录表 | `tools/build_versions.py` |
@@ -412,14 +417,15 @@ python3 tools/build_guidelines.py
 python3 tools/build_home.py
 python3 tools/build_schools.py
 python3 tools/build_admissions.py
+python3 tools/build_changes.py                      # 动态规则追踪，运行时读取 /live/ 下的 JSON
 python3 tools/build_versions.py                     # 版本与进展页，读本文件的版本记录表
 python3 tools/check_site.py                         # 全站检查，有问题则非零退出
 python3 tools/serve.py                              # 本地预览 http://localhost:8765/MIT
 ```
 
 `check_site.py` 核对每个页面都有文档外壳、HTML 嵌套正确、所有内部链接和页内锚点都指向
-存在的目标，并确认 52 个单校页面都能从主页和 404 路由到达（当前 58 个页面、2936 条链接、
-0 问题）。404 路由也认页面名：`/atlas`、`/admissions`、`/guidelines`、`/versions` 会跳到对应页面。
+存在的目标，并确认 52 个单校页面都能从主页和 404 路由到达。404 路由也认页面名：
+`/atlas`、`/admissions`、`/guidelines`、`/changes`、`/versions` 会跳到对应页面。
 
 **版本与进展页**（`/versions.html`）由 `tools/build_versions.py` 直接读取下方「版本记录」表生成：按研究
 阶段（A 基线、B 持续追踪）分组列出每次更新的日期、类型与内容，并给出当前的研究规模。它同时检查版本号格式、
@@ -433,6 +439,7 @@ python3 tools/serve.py                              # 本地预览 http://localh
 
 | 版本 | 日期 | 变更内容 | 类型 |
 |------|------|----------|------|
+| B1a | 2026-12-17 | 核验官方来源迁址并补充院系与申请渠道资料，改用 HTTP/2 采集、改进 DOM 正文提取，按指定页面解析 Gatsby JSON；服务器自动发布追踪 JSON，单校和全站新增 Git 式规则追踪，展示适用范围、查询日期、正文快照和任意两个版本的逐行差异。 | feat |
 | B1 | 2026-12-17 | 官方来源持续追踪：每周检查 52 校校内与申请资料及共同平台，私有保存原始快照、正文版本与检查记录。变化须经复核，不自动改写 A5b 的研究结论。 | milestone |
 | A5b | 2026-09-27 | 补充 22 所的条款编码：从 31–52 官方页面的保存副本中逐字选取相关段落，整理为 `univ/31-…52-*.md`，按原有的抽取规则与 12 项条款逐校编码并逐格审计（修正 36 处）；图谱扩为 52 × 12 = 624 格、388 条引文逐字核验，一致度与未提及统计按 52 所重算；单校页面统一为条款、申请环节与原文三部分；主页、图谱不再区分未编码学校；学生规范的数字仍按原 30 所核对，并在附录注明图谱已扩至 52 所；新增 `data/extraction.json` 保存 52 所的抽取与审计记录；图谱与数据的采集时间改为日期区间 | feat |
 | A5a1 | 2026-09-26 | 改正规范 §6.2 对申请审查的表述：原文称申请人「通常不会获得陈述机会」，与 Common App 的申诉条款不符；改为申请审查由申请平台和招生院校各自规定、不适用 §5 的程序，部分平台设有书面告知和陈述机制（如 Common App 在书面通知后 10 个工作日内接受陈述），但不等于每所大学都提供同样的复核；该期限改由构建与 `admissions/00-Application-Platforms.md` 中的原文核对（规范断言 94 处） | fix |

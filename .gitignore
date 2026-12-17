@@ -20,7 +20,9 @@ rebuilt.json
 *.sqlite3-*
 monitor/history.lock
 monitor/sources.json
+monitor/school_meta.json
 monitor/lib/
+docs/live/
 
 # local preview config for the Claude app
 .claude/launch.json

@@ -1,5 +1,9 @@
 beautifulsoup4==4.15.0
+certifi==2026.11.20
+cffi==2.1.1
+curl-cffi==0.17.1
 protego==0.7.0
+pycparser==3.12
 pypdf==7.3.1
 soupsieve==4.1.4
 typing-extensions==4.16.0

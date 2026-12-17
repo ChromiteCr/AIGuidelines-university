@@ -67,14 +67,12 @@ def record(db, run, url, refs, old, doc=None, error=None):
         fields = (doc.url, doc.mime, doc.etag, doc.modified, PARSER, raw, text)
         if old is None:
             result = "baseline"
+        elif old["text_sha"] == text and old["final_url"] == doc.url:
+            result = "unchanged" if old["raw_sha"] == raw else "markup_only"
         elif old["parser"] != PARSER or old["final_url"] != doc.url:
             result = "incomparable"
-        elif old["text_sha"] != text:
-            result = "review"
-        elif old["raw_sha"] != raw:
-            result = "markup_only"
         else:
-            result = "unchanged"
+            result = "review"
     db.execute("""INSERT INTO checks
         (run,url,refs,result,error,previous,final_url,mime,etag,modified,parser,raw_sha,text_sha)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",

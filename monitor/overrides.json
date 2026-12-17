@@ -1,0 +1,482 @@
+{
+  "overrides": {
+    "https://oit.princeton.edu/policies/generative-ai-tools-use-policy": {
+      "final_url": "https://oit.princeton.edu/about/policies/generative-ai-tools-use-policy",
+      "migration_note": "#16: OIT moved the policy under /about/policies/."
+    },
+    "https://oercs.berkeley.edu/appropriate-use-generative-ai-tools": {
+      "canonical_url": "https://ai.berkeley.edu/guidance/appropriate-use-generative-and-agentic-ai",
+      "title": "Appropriate Use of Generative and Agentic AI",
+      "migration_note": "#32: The two-hop OERCS redirect now leads to the expanded campus advisory."
+    },
+    "https://ai.unc.edu/ai-guidance-for-faculty": {
+      "canonical_url": "https://ai.unc.edu/guidelines-tools/teaching-generative-ai-usage-guidance/",
+      "title": "Teaching Generative AI Usage Guidance",
+      "migration_note": "#49: Faculty guidance linked from the sitemap replaces a 404. Intermittent; do not assume the old tiers still apply."
+    },
+    "https://genai.provost.virginia.edu/guidance-for-faculty-students": {
+      "canonical_url": "https://ai.provost.virginia.edu/guidance-for-faculty-and-students",
+      "title": "Guidance for Faculty and Students",
+      "migration_note": "#52: Provost FAQ moved to AI @ UVA."
+    },
+    "https://www.washington.edu/studentlife/2023/10/11/ai-tools-and-academic-integrity": {
+      "canonical_url": "https://www.washington.edu/studentlife/2023/10/11/ai-tools-and-academic-integrity/",
+      "migration_note": "#72: Verified HTTPS slash URL directly; the original redirect downgraded to HTTP."
+    },
+    "https://www.washington.edu/cssc/academic-misconduct": {
+      "canonical_url": "https://www.washington.edu/cssc/academic-misconduct/",
+      "migration_note": "#73: Verified HTTPS slash URL directly; the original redirect downgraded to HTTP."
+    },
+    "https://info.lse.ac.uk/current-students/digital-skills-lab/Gen-AI.aspx": {
+      "canonical_url": "https://info.lse.ac.uk/current-students/digital-skills-lab/Gen-AI",
+      "migration_note": "#74: Verified the extensionless HTTPS URL independently of the HTTP redirect."
+    },
+    "https://oerc.ox.ac.uk/ai-centre/ai-guides/getting-started-with-ai-for-students": {
+      "canonical_url": "https://www.ox.ac.uk/students/life/it/genai-tools/getting-started-with-ai-for-students",
+      "title": "Getting started with AI for students",
+      "migration_note": "#88: OERC centre decommissioned; its student guide moved to OxWeb."
+    },
+    "https://collegeadmissions.uchicago.edu/apply/application/": {
+      "data_url": "https://collegeadmissions.uchicago.edu/page-data/apply/application/page-data.json",
+      "data_format": "uchicago_contentful",
+      "expected_path": "/apply/application/",
+      "migration_note": "#123: Gatsby HTML shell; use only this page’s Contentful record."
+    },
+    "https://collegeadmissions.uchicago.edu/apply/uchicago-admissions-faq/": {
+      "data_url": "https://collegeadmissions.uchicago.edu/page-data/apply/uchicago-admissions-faq/page-data.json",
+      "data_format": "uchicago_contentful",
+      "expected_path": "/apply/uchicago-admissions-faq/",
+      "migration_note": "#125: Gatsby HTML shell; use only this FAQ’s Contentful record."
+    },
+    "https://meet.nyu.edu/uncategorized/how-am-i-unique-standing-out-in-a-crowd-of-essays": {
+      "final_url": "https://meet.nyu.edu/uncategorized/how-am-i-unique-standing-out-in-a-crowd-of-essays/",
+      "migration_note": "#173: Confirmed trailing slash on the Meet NYU article."
+    },
+    "https://www.williams.edu/admission-aid/how-to-apply/first-year": {
+      "final_url": "https://www.williams.edu/admission-aid/how-to-apply/first-year/",
+      "migration_note": "#181: Confirmed trailing slash on the first-year application page."
+    },
+    "https://www.williams.edu/admission-aid/how-to-apply/additional-applicant-information": {
+      "final_url": "https://www.williams.edu/admission-aid/how-to-apply/additional-applicant-information/",
+      "migration_note": "#182: Confirmed trailing slash on the additional information page."
+    },
+    "https://admission.gatech.edu/first-year/application-review": {
+      "canonical_url": "https://admission.gatech.edu/ai",
+      "title": "AI Use in Undergraduate Admission",
+      "migration_note": "#196: The review page now links to dedicated undergraduate AI guidance."
+    },
+    "https://uni-of-oxford.custhelp.com/app/answers/detail/a_id/1820/~/can-i-use-ai-to-create-my-application-documents%3F": {
+      "canonical_url": "https://www.ox.ac.uk/admissions/graduate/application-guide/starting-your-application/using-artificial-intelligence-in-your-graduate-application",
+      "title": "Using artificial intelligence in your graduate application",
+      "publisher": "University of Oxford Graduate Admissions",
+      "scope": "graduate",
+      "authority": "graduate-admissions-guide",
+      "page_date": null,
+      "migration_note": "#201: Replace the robots-disallowed support FAQ with the public graduate guide, not an undergraduate rule."
+    },
+    "https://www.ox.ac.uk/admissions/undergraduate/applying-to-oxford/ucas-application": {
+      "canonical_url": "https://www.ox.ac.uk/admissions/undergraduate/applying/guide-for-applicants/ucas-application",
+      "authority": "official-undergraduate-application-guide",
+      "migration_note": "#202: Verified undergraduate UCAS guide, distinct from graduate admissions."
+    },
+    "https://www.imperial.ac.uk/business-school/blogs/admissions/ai-admissions-how-use-it-responsibly-your-application": {
+      "canonical_url": "https://www.imperial.ac.uk/business-school/blogs/articles/2025/ai-in-admissions-how-to-use-it-responsibly-in-your-application/",
+      "title": "AI in admissions: how to use it responsibly in your application",
+      "migration_note": "#214: The old URL landed on a blog index. Track the Business School article, not a university-wide rule."
+    },
+    "https://www.commonapp.org/fraud-policy/": {
+      "data_url": "https://www.commonapp.org/page-data/fraud-policy/page-data.json",
+      "data_format": "commonapp_gatsby",
+      "expected_path": "/fraud-policy",
+      "migration_note": "#215: Gatsby HTML omitted policy paragraphs; use this page’s published text components."
+    }
+  },
+  "retired": {
+    "https://www.law.uchicago.edu/sites/default/files/2026-07/UChicago%20AI%20Strategy%20Statement_Final.pdf": "#14: Law School robots.txt disallows /*.pdf$; official strategy HTML #15 remains active.",
+    "https://libguides.nus.edu.sg/new2nus/acadintegrity": "#85: Hold pending review of NUS Library prior approval for text/data mining. University policy PDF #84 remains active.",
+    "https://admissions.unc.edu/faq/category/artificial-intelligence-ai/": "#159: Admissions robots.txt explicitly disallows */category/*.",
+    "https://admission.universityofcalifornia.edu/counselors/_files/documents/2025-counselor-conference-pdfs/ada-pdfs/cc-piq-workshop_ada.pdf": "#219: UC 2025 deck returned 404. Track #134 (2026–27 first-year deck) and #138 (Statement of Application Integrity) instead."
+  },
+  "additions": [
+    {
+      "area": "campus",
+      "school": "02",
+      "url": "https://tll.mit.edu/teaching-resources/course-design/ai-in-teaching-learning/acceptable-ai-use-policies/",
+      "title": "Four Options for Acceptable AI Use Policies",
+      "publisher": "MIT Teaching + Learning Lab",
+      "scope": "Instructor-facing course policy options",
+      "authority": "official-teaching-guidance",
+      "migration_note": "#23: Supplement the teaching hub with its linked policy options."
+    },
+    {
+      "area": "campus",
+      "school": "03",
+      "url": "https://extension.harvard.edu/enrolled-students/academic-integrity/",
+      "title": "Academic Integrity",
+      "publisher": "Harvard Extension School",
+      "scope": "Harvard Extension School students",
+      "authority": "school-academic-integrity-policy",
+      "migration_note": "Supplement the Provost and HGSE sources with the Extension School’s rules on plagiarism and academic work."
+    },
+    {
+      "area": "campus",
+      "school": "03",
+      "url": "https://cs50.harvard.edu/x/honesty/",
+      "title": "CS50x — Academic Honesty",
+      "publisher": "Harvard University CS50",
+      "scope": "CS50x coursework only",
+      "authority": "course-policy",
+      "migration_note": "Course-specific assistance and AI tool boundaries; not Harvard-wide permission."
+    },
+    {
+      "area": "campus",
+      "school": "07",
+      "url": "https://ai.ctl.columbia.edu/explore/columbia-guidelines/",
+      "title": "Columbia University AI Guidelines",
+      "publisher": "Columbia University Center for Teaching and Learning",
+      "scope": "Columbia community; classroom AI and academic integrity",
+      "authority": "official-teaching-guidance",
+      "migration_note": "The CTL resource directory points to this dedicated university guidelines overview."
+    },
+    {
+      "area": "campus",
+      "school": "07",
+      "url": "https://ai.ctl.columbia.edu/explore/ai-syllabus-statement/",
+      "title": "Developing AI Syllabus Statements and Communicating with Students about AI",
+      "publisher": "Columbia University Center for Teaching and Learning",
+      "scope": "Instructor guidance on communicating course-level AI rules",
+      "authority": "official-teaching-guidance",
+      "migration_note": "Adds substantive syllabus guidance, not a universal course permission."
+    },
+    {
+      "area": "admissions",
+      "school": "07",
+      "url": "https://www.commonapp.org/explore/columbia-university/",
+      "title": "Apply to Columbia University",
+      "publisher": "Common App — Columbia University member profile",
+      "scope": "Undergraduate application routes and requirements",
+      "authority": "official-application-platform-profile",
+      "migration_note": "Documents first-year submission requirements, not a replacement for Columbia’s authenticity statement."
+    },
+    {
+      "area": "admissions",
+      "school": "07",
+      "url": "https://www.questbridge.org/partners/college-partners/columbia-university/application-requirements",
+      "title": "Columbia University — Application Requirements",
+      "publisher": "QuestBridge — Columbia University",
+      "scope": "Columbia QuestBridge applicants only",
+      "authority": "official-partner-application-requirements",
+      "migration_note": "Detailed applicant obligations for the QuestBridge route named in the member profile."
+    },
+    {
+      "area": "campus",
+      "school": "11",
+      "url": "https://libguides.princeton.edu/c.php?g=1341922&p=10385842",
+      "title": "AI at Princeton — Generative AI for Research and Scholarship",
+      "publisher": "Princeton University Library",
+      "scope": "University guidance and access to AI tools for research",
+      "authority": "official-library-guidance",
+      "migration_note": "Complements the Library’s separate disclosure guidance; tool access does not imply course permission."
+    },
+    {
+      "area": "campus",
+      "school": "13",
+      "url": "https://e-catalogue.jhu.edu/university-wide-policies-information/academic-policies-information/integrity/",
+      "title": "Academic Integrity Policies",
+      "publisher": "Johns Hopkins University Academic Catalogue",
+      "scope": "University-wide responsibilities and divisional codes",
+      "authority": "official-university-catalogue",
+      "migration_note": "Identifies which academic integrity policies apply to each division."
+    },
+    {
+      "area": "campus",
+      "school": "13",
+      "url": "https://e-catalogue.jhu.edu/public-health/policies/academic/academic-ethics-code/",
+      "title": "Academic Ethics Code",
+      "publisher": "Johns Hopkins Bloomberg School of Public Health",
+      "scope": "Bloomberg School of Public Health",
+      "authority": "school-academic-integrity-policy",
+      "migration_note": "The university catalogue links to this divisional code on academic misconduct; not a general AI rule."
+    },
+    {
+      "area": "campus",
+      "school": "13",
+      "url": "https://guides.library.jhu.edu/ai-foundations",
+      "title": "AI Foundations for Academic Work",
+      "publisher": "Johns Hopkins University Libraries",
+      "scope": "Academic work and evaluation of AI outputs",
+      "authority": "official-library-guidance",
+      "migration_note": "Adds JHU library guidance on deciding when and how to use AI for academic work."
+    },
+    {
+      "area": "campus",
+      "school": "13",
+      "url": "https://guides.library.jhu.edu/c.php?g=1531299&p=11476043",
+      "title": "AI at JHU — AI Foundations for Academic Work",
+      "publisher": "Johns Hopkins University Libraries",
+      "scope": "AI tools and information handling at Johns Hopkins",
+      "authority": "official-library-guidance",
+      "migration_note": "The JHU-specific chapter explains approved tools and precautions for sensitive inputs."
+    },
+    {
+      "area": "admissions",
+      "school": "15",
+      "url": "https://www.questbridge.org/partners/college-partners/vanderbilt-university/application-requirements",
+      "title": "Vanderbilt University — Application Requirements",
+      "publisher": "QuestBridge — Vanderbilt University",
+      "scope": "Vanderbilt undergraduate QuestBridge applicants only",
+      "authority": "official-partner-application-requirements",
+      "migration_note": "Documents institution-specific short essay and application requirements without treating the admissions host’s 403 as a missing file."
+    },
+    {
+      "area": "admissions",
+      "school": "15",
+      "url": "https://gradschool.vanderbilt.edu/application-requirements/",
+      "title": "Application Requirements",
+      "publisher": "Vanderbilt University Graduate School",
+      "scope": "Graduate School applicants",
+      "authority": "graduate-admissions-requirements",
+      "migration_note": "Adds application submission and documentation requirements, not undergraduate guidance."
+    },
+    {
+      "area": "admissions",
+      "school": "22",
+      "url": "https://www.commonapp.org/explore/university-michigan/",
+      "title": "Apply to University of Michigan",
+      "publisher": "Common App — University of Michigan member profile",
+      "scope": "Ann Arbor first-year and transfer application requirements",
+      "authority": "official-application-platform-profile",
+      "migration_note": "Covers deadlines and school-specific requirements; not a substitute for the university’s AI essay rules."
+    },
+    {
+      "area": "admissions",
+      "school": "27",
+      "url": "https://www.questbridge.org/partners/college-partners/university-of-virginia/application-requirements",
+      "title": "University of Virginia — Application Requirements",
+      "publisher": "QuestBridge — University of Virginia",
+      "scope": "UVA QuestBridge applicants, including the School of Nursing exception",
+      "authority": "official-partner-application-requirements",
+      "migration_note": "Direct partner requirements for essays and transcripts, separate from admissions staff blog commentary."
+    },
+    {
+      "area": "campus",
+      "school": "29",
+      "url": "https://senate.ucsd.edu/Operating-Procedures/Senate-Manual/Appendices/2",
+      "title": "UC San Diego Policy on Integrity of Scholarship (Appendix 2)",
+      "publisher": "UC San Diego Academic Senate",
+      "scope": "UC San Diego academic integrity policy",
+      "authority": "university-academic-integrity-policy",
+      "migration_note": "#54: Supplement the summary with the full Academic Senate text."
+    },
+    {
+      "area": "campus",
+      "school": "30",
+      "url": "https://guides.nyu.edu/ai-tools",
+      "title": "Evaluating Generative AI Tools for Academic Research",
+      "publisher": "New York University Libraries",
+      "scope": "Research tool selection and evaluation",
+      "authority": "official-library-guidance",
+      "migration_note": "Extends coverage beyond Steinhardt with university library guidance."
+    },
+    {
+      "area": "campus",
+      "school": "30",
+      "url": "https://guides.nyu.edu/plagiarism/how-to-avoid",
+      "title": "Plagiarism and How to Avoid It — How to Avoid It",
+      "publisher": "New York University Libraries",
+      "scope": "Student writing, paraphrasing and crediting sources",
+      "authority": "official-library-guidance",
+      "migration_note": "Adds the substantive guidance chapter on attribution and avoiding plagiarism."
+    },
+    {
+      "area": "admissions",
+      "school": "30",
+      "url": "https://www.commonapp.org/explore/new-york-university/",
+      "title": "Apply to New York University",
+      "publisher": "Common App — New York University member profile",
+      "scope": "Undergraduate first-year and transfer eligibility",
+      "authority": "official-application-platform-profile",
+      "migration_note": "Adds undergraduate eligibility guidance alongside NYU’s program-specific sources."
+    },
+    {
+      "area": "admissions",
+      "school": "32",
+      "url": "https://www.commonapp.org/explore/swarthmore-college/",
+      "title": "Apply to Swarthmore College",
+      "publisher": "Common App — Swarthmore College member profile",
+      "scope": "First-year and transfer application routes",
+      "authority": "official-application-platform-profile",
+      "migration_note": "Documents accepted application routes and fees, not an AI policy."
+    },
+    {
+      "area": "admissions",
+      "school": "32",
+      "url": "https://www.questbridge.org/partners/college-partners/swarthmore-college/application-requirements",
+      "title": "Swarthmore College — Application Requirements",
+      "publisher": "QuestBridge — Swarthmore College",
+      "scope": "Swarthmore QuestBridge applicants only",
+      "authority": "official-partner-application-requirements",
+      "migration_note": "Provides submission and duplicate-material instructions, not the college’s separate AI advice."
+    },
+    {
+      "area": "admissions",
+      "school": "33",
+      "url": "https://www.commonapp.org/explore/williams-college/",
+      "title": "Apply to Williams College",
+      "publisher": "Common App — Williams College member profile",
+      "scope": "First-year and transfer applications",
+      "authority": "official-application-platform-profile",
+      "migration_note": "Verified application pathways and deadlines; no school-wide AI rule inferred."
+    },
+    {
+      "area": "admissions",
+      "school": "33",
+      "url": "https://www.questbridge.org/partners/college-partners/williams-college/application-requirements",
+      "title": "Williams College — Application Requirements",
+      "publisher": "QuestBridge — Williams College",
+      "scope": "Williams QuestBridge applicants only",
+      "authority": "official-partner-application-requirements",
+      "migration_note": "Adds detailed materials and testing requirements for a distinct application route."
+    },
+    {
+      "area": "campus",
+      "school": "36",
+      "url": "https://libguides.wellesley.edu/ai/policies",
+      "title": "AI Policies — Artificial Intelligence",
+      "publisher": "Wellesley College Library & Technology Services",
+      "scope": "Course rules and privacy when using college-provided AI tools",
+      "authority": "official-library-guidance",
+      "migration_note": "Supplements citation examples with guidance on consulting instructors and protecting college information."
+    },
+    {
+      "area": "admissions",
+      "school": "36",
+      "url": "https://www.questbridge.org/partners/college-partners/wellesley-college/application-requirements",
+      "title": "Wellesley College — Application Requirements",
+      "publisher": "QuestBridge — Wellesley College",
+      "scope": "Wellesley QuestBridge applicants only",
+      "authority": "official-partner-application-requirements",
+      "migration_note": "Adds requirements for finalists beyond the existing Common App member profile."
+    },
+    {
+      "area": "campus",
+      "school": "46",
+      "url": "https://libguides.bodleian.ox.ac.uk/ai-for-literature-searching/university-policy",
+      "title": "The University's policies on AI",
+      "publisher": "University of Oxford Bodleian Libraries",
+      "scope": "University policy on AI in teaching, assessment and research",
+      "authority": "official-library-policy-summary",
+      "migration_note": "The Bodleian guide summarizes Oxford’s assessment and research restrictions; retain the student guide separately."
+    },
+    {
+      "area": "campus",
+      "school": "46",
+      "url": "https://libguides.bodleian.ox.ac.uk/ai-for-literature-searching/referencing-ai",
+      "title": "Referencing AI",
+      "publisher": "University of Oxford Bodleian Libraries",
+      "scope": "Acknowledging AI in academic and research work",
+      "authority": "official-library-guidance",
+      "migration_note": "Distinguishes acknowledgement of AI assistance from citing an AI output."
+    },
+    {
+      "area": "admissions",
+      "school": "46",
+      "url": "https://www.cs.ox.ac.uk/admissions/undergraduate/how_to_apply/home.html",
+      "title": "How to apply",
+      "publisher": "University of Oxford Department of Computer Science",
+      "scope": "Undergraduate Computer Science applications",
+      "authority": "departmental-admissions-guidance",
+      "migration_note": "Provides the undergraduate submission process and deadlines. Not the university’s graduate AI policy."
+    },
+    {
+      "area": "campus",
+      "school": "49",
+      "url": "https://wnpspt.waseda.jp/student_en/supportanywhere/2021/07/15/exam-reports/",
+      "title": "Exams and Reports",
+      "publisher": "Waseda University — Support Anywhere",
+      "scope": "Student guidance on exams, cheating and written reports; department rules also apply",
+      "authority": "official-student-guidance",
+      "migration_note": "Adds the central student support guidance on assessment misconduct, separate from departmental AI policies."
+    },
+    {
+      "area": "campus",
+      "school": "49",
+      "url": "https://wnpspt.waseda.jp/student_en/supportanywhere/wp-content/uploads/sites/6/2021/07/d14c734301360c7121af10ced48bfa99.pdf",
+      "title": "Precautions when Writing Reports and Essays",
+      "publisher": "Waseda University — Support Anywhere",
+      "scope": "Student reports and essays; Japanese-language instructions",
+      "authority": "official-student-guidance",
+      "migration_note": "The linked writing guide explicitly addresses plagiarism, quotation marks and source attribution."
+    },
+    {
+      "area": "campus",
+      "school": "49",
+      "url": "https://waseda-jp.libguides.com/winehelp_en/researchassistant",
+      "title": "WINE AI Research Assistant User Guide",
+      "publisher": "Waseda University Library",
+      "scope": "Library AI research assistant, source checking and information reliability",
+      "authority": "official-library-guidance",
+      "migration_note": "The official library guide explains how to verify AI-generated answers and links to Waseda’s divisional policies."
+    },
+    {
+      "area": "campus",
+      "school": "49",
+      "url": "https://waseda-buneibun.com/%E7%94%9F%E6%88%90ai%E3%81%AE%E4%BD%BF%E7%94%A8%E7%A6%81%E6%AD%A2%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6/",
+      "title": "生成AIの使用禁止について",
+      "publisher": "早稲田大学文学学術院英文学コース",
+      "scope": "Undergraduate English Literature graduation theses and reports only",
+      "authority": "departmental-ai-policy",
+      "migration_note": "Linked by the Waseda University Library WINE guide. The departmental prohibition is not a university-wide ban."
+    },
+    {
+      "area": "campus",
+      "school": "49",
+      "url": "https://waseda-buneibun.com/%e7%94%9f%e6%88%90ai%e3%81%ae%e4%bd%bf%e7%94%a8%e7%a6%81%e6%ad%a2%e3%81%ab%e3%81%a4%e3%81%84%e3%81%a6-2/",
+      "title": "生成AIの使用禁止について（大学院）",
+      "publisher": "早稲田大学文学学術院英文学コース",
+      "scope": "Graduate English Literature master’s theses, doctoral dissertations and reports only",
+      "authority": "departmental-ai-policy",
+      "migration_note": "The department publishes separate graduate restrictions, distinct from its undergraduate thesis policy."
+    },
+    {
+      "area": "admissions",
+      "school": "49",
+      "url": "https://uceap.universityofcalifornia.edu/programs/waseda-university/how-apply",
+      "title": "Waseda University — How to Apply",
+      "publisher": "University of California Education Abroad Program",
+      "scope": "UC students applying to the Waseda exchange program only",
+      "authority": "official-exchange-partner-guidance",
+      "migration_note": "Partner instructions on exchange eligibility and applications; not Waseda degree admission or an essay AI rule."
+    },
+    {
+      "area": "campus",
+      "school": "52",
+      "url": "https://teaching.utoronto.ca/teaching-uoft-genai/",
+      "title": "Teaching and Generative AI at U of T",
+      "publisher": "University of Toronto Centre for Teaching Support & Innovation",
+      "scope": "Guidance for instructors designing courses",
+      "authority": "official-teaching-guidance",
+      "migration_note": "Adds the university’s teaching hub alongside the Mississauga student guidance."
+    },
+    {
+      "area": "campus",
+      "school": "52",
+      "url": "https://teaching.utoronto.ca/teaching-uoft-genai/teaching-tips/",
+      "title": "Teaching and Generative AI",
+      "publisher": "University of Toronto Centre for Teaching Support & Innovation",
+      "scope": "Course design, assessments and academic integrity",
+      "authority": "official-teaching-guidance",
+      "migration_note": "Full guidance linked from the teaching hub covers assessment design and communication of expectations."
+    },
+    {
+      "area": "campus",
+      "school": "52",
+      "url": "https://www.vptl.utoronto.ca/teaching-initiatives/generative-artificial-intelligence-faq/",
+      "title": "Generative Artificial Intelligence in the Classroom: FAQs",
+      "publisher": "University of Toronto Office of the Vice-Provost, Teaching & Learning",
+      "scope": "Classroom use of generative AI",
+      "authority": "official-university-guidance",
+      "migration_note": "Adds central classroom guidance distinct from individual instructors’ policies."
+    }
+  ]
+}

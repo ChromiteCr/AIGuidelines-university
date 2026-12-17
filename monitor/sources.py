@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urldefrag, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+OVERRIDES = Path(__file__).with_name("overrides.json")
 SOURCE = re.compile(
     r"- (?:Official (?:source|policy source|student-policy source|Columbia College context|"
     r"HTML|PDF|university summary)|Additional official source|Implementation announcement|"
@@ -41,19 +42,48 @@ def campus_sources(path):
             publisher = None
 
 
+def checked_url(url):
+    parts = urlsplit(url)
+    if (parts.scheme != "https" or not parts.hostname or parts.netloc != parts.hostname
+            or parts.fragment or re.search(r"[\s\\]", url)):
+        raise ValueError(f"Check source: {url}")
+    return parts
+
+
 def registry():
+    audit = json.loads(OVERRIDES.read_text(encoding="utf-8"))
+    overrides, retired = audit["overrides"], audit["retired"]
+    originals = set()
     urls = {}
 
     def add(area, school, source):
-        url = urldefrag(source["url"])[0]
-        parts = urlsplit(url)
-        if parts.scheme != "https" or not parts.hostname or parts.netloc != parts.hostname:
-            raise ValueError(f"Check source: {url}")
+        original = urldefrag(source["url"])[0]
+        originals.add(original)
+        if original in retired:
+            return
+        change = overrides.get(original, {})
+        url = change.get("canonical_url", original)
+        parts = checked_url(url)
         ref = {"area": area, "school": school}
+        if change:
+            ref["original_url"] = original
+            source = {**source, **change}
+            if url != original:
+                source["final_url"] = url  # Never approve a stale redirect from the old index.
         for field in ("id", "title", "file", "publisher", "scope", "authority",
-                      "page_date", "final_url"):
+                      "page_date", "final_url", "migration_note", "data_url",
+                      "data_format", "expected_path"):
             if source.get(field):
                 ref[field] = source[field]
+        if "final_url" in ref:
+            checked_url(ref["final_url"])
+        if {"data_url", "data_format", "expected_path"} & ref.keys():
+            data = checked_url(ref.get("data_url", ""))
+            if (data.netloc != parts.netloc or data.query
+                    or data.path != f"/page-data{parts.path.rstrip('/')}/page-data.json"
+                    or ref.get("expected_path", "").rstrip("/") != parts.path.rstrip("/")
+                    or ref.get("data_format") not in ("commonapp_gatsby", "uchicago_contentful")):
+                raise ValueError(f"Invalid page-data route: {url}")
         urls.setdefault(url, []).append(ref)
 
     for path in sorted((ROOT / "univ").glob("[0-9][0-9]-*.md")):
@@ -70,6 +100,17 @@ def registry():
                 add(area, school["id"], source)
         for source in data.get("platform_sources", []):
             add("platform", None, source)
+
+    for source in audit["additions"]:
+        required = ("url", "school", "title", "publisher", "scope", "authority", "migration_note")
+        if (source.get("area") not in ("campus", "admissions")
+                or not all(isinstance(source.get(k), str) and source[k].strip() for k in required)):
+            raise ValueError(f"Incomplete supplemental source: {source.get('url')}")
+        add(source["area"], source["school"], source)
+    unmatched = (overrides.keys() | retired.keys()) - originals
+    conflicts = retired.keys() & (overrides.keys() | urls.keys())
+    if unmatched or conflicts:
+        raise ValueError(f"Check unmatched or conflicting overrides: {sorted(unmatched | conflicts)}")
 
     for area in ("campus", "admissions"):
         schools = {ref["school"] for refs in urls.values() for ref in refs if ref["area"] == area}
